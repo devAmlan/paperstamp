@@ -7,9 +7,11 @@ type CanvasTextProps = {
 	isEditing: boolean;
 	u: (n: number) => string;
 	dispatch: (action: EditorAction) => void;
+	/** where the caret was when editing ended, so an attribute can be inserted there */
+	onCaretLeave: (start: number, end: number) => void;
 };
 
-export function CanvasText({ element, isEditing, u, dispatch }: CanvasTextProps) {
+export function CanvasText({ element, isEditing, u, dispatch, onCaretLeave }: CanvasTextProps) {
 	// dynamic: the element's own typography, scaled with the page
 	const style = textStyle(element, u);
 
@@ -27,7 +29,10 @@ export function CanvasText({ element, isEditing, u, dispatch }: CanvasTextProps)
 			autoFocus
 			value={element.text}
 			onChange={(e) => dispatch({ type: "update", id: element.id, patch: { text: e.target.value } })}
-			onBlur={() => dispatch({ type: "edit", id: null })}
+			onBlur={(e) => {
+				onCaretLeave(e.currentTarget.selectionStart, e.currentTarget.selectionEnd);
+				dispatch({ type: "edit", id: null });
+			}}
 			onKeyDown={(e) => {
 				if (e.key === "Escape") e.currentTarget.blur();
 			}}

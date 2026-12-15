@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DATE_FORMATS, DEFAULT_DATE_FORMAT } from "@/shared/date-format";
 
 /**
  * The design document as the API stores it (`schemaVersion` 1). Shared by the designs list/API
@@ -20,6 +21,8 @@ const elementBase = {
 	width: z.number(),
 	rotation: z.number(),
 	isLocked: z.boolean(),
+	/** elements with the same one move together in the editor */
+	groupId: z.string().optional(),
 };
 
 const imageElementSchema = z.object({
@@ -29,6 +32,10 @@ const imageElementSchema = z.object({
 	assetId: z.string(),
 	name: z.string(),
 	height: z.number(),
+	/** built-in artwork: original colour → replacement */
+	colors: z.record(z.string(), z.string()).optional(),
+	/** `cover`: fill the box, cropping what sticks out; otherwise stretched to it */
+	fit: z.literal("cover").optional(),
 });
 
 const textElementSchema = z.object({
@@ -37,10 +44,13 @@ const textElementSchema = z.object({
 	text: z.string(),
 	fontSize: z.number(),
 	fontWeight: z.number(),
-	fontFamily: z.enum(["sans", "serif", "script"]),
+	fontFamily: z.union([z.enum(["sans", "serif", "script"]), z.templateLiteral(["google:", z.string()])]),
 	isUppercase: z.boolean(),
 	isItalic: z.boolean(),
+	isUnderlined: z.boolean().optional(),
 	letterSpacing: z.number(),
+	lineHeight: z.number().optional(),
+	textAlign: z.enum(["left", "center", "right"]).optional(),
 	color: z.string(),
 });
 
@@ -75,8 +85,17 @@ export type DesignCustomAttribute = z.infer<typeof designCustomAttributeSchema>;
 export const designDocumentSchema = z.object({
 	schemaVersion: z.literal(1),
 	page: designPageSchema,
+	/** how every date on the certificate is printed; older designs have none */
+	dateFormat: z.enum(DATE_FORMATS).default(DEFAULT_DATE_FORMAT),
 	customAttributes: z.array(designCustomAttributeSchema),
 	elements: z.array(designElementSchema),
 });
 
 export type DesignDocument = z.infer<typeof designDocumentSchema>;
+
+/** every design must show who the certificate is for */
+export const RECIPIENT_NAME = "[recipient.name]";
+
+export function hasRecipientName(elements: readonly { kind: string; text?: string }[]): boolean {
+	return elements.some((e) => e.kind === "text" && e.text?.includes(RECIPIENT_NAME));
+}

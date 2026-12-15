@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CertificateIllustration } from "@/features/design-editor/components/certificate-illustration";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 export function NextStepDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -20,21 +21,22 @@ export function NextStepDialog({ open, onOpenChange }: { open: boolean; onOpenCh
 							Create a <span className="rounded bg-primary/15 px-1">Certificate Template</span> now!
 						</DialogTitle>
 						<DialogDescription className="text-base leading-relaxed text-foreground/80">
-							Let's turn your design into a{" "}
+							Publish your draft from Design Templates, then turn it into a{" "}
 							<strong className="text-foreground">
 								complete certificate by creating a Certificate Template
 							</strong>{" "}
 							— a reusable setup that includes name, description, and other details.
 						</DialogDescription>
-						<div className="flex gap-2">
-							<Button render={<Link to="/certificate-templates/create" />}>Create Certificate Template</Button>
-							<Button variant="outline" render={<Link to="/designs" />}>
+						<div className="flex flex-wrap gap-2">
+							<Button nativeButton={false} render={<Link to="/certificate-templates/create" />}>Create Certificate Template</Button>
+							<Button variant="outline" nativeButton={false} render={<Link to="/designs" />}>
 								Not Now
 							</Button>
 						</div>
 					</div>
-					{/* ponytail: placeholder until the illustration asset exists */}
-					<div className="hidden min-h-96 bg-muted md:block" />
+					<div className="hidden items-center justify-center bg-primary/5 p-8 md:flex">
+						<CertificateIllustration className="w-full max-w-sm" />
+					</div>
 				</motion.div>
 			</DialogContent>
 		</Dialog>

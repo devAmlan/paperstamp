@@ -3,7 +3,7 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { Toaster } from "@/components/ui/sonner";
+import { Toaster } from "@/components/shared/toaster";
 import { isApiError } from "@/lib/api-client";
 import "./index.css";
 import { routeTree } from "./routeTree.gen";
@@ -32,7 +32,7 @@ createRoot(document.getElementById("root")!).render(
 		<MotionConfig reducedMotion="user">
 			<QueryClientProvider client={queryClient}>
 				<RouterProvider router={router} />
-				<Toaster position="bottom-center" />
+				<Toaster />
 			</QueryClientProvider>
 		</MotionConfig>
 	</StrictMode>,

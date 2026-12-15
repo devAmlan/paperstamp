@@ -1,10 +1,12 @@
+import { sessionKeys } from "@/lib/session";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { z } from "zod";
 import { certificateKeys } from "@/features/certificates/api/certificate-queries";
 import { issuanceKeys } from "@/features/certificates/api/issuance-queries";
+import { useCan } from "@/hooks/use-can";
 import { useSession } from "@/hooks/use-session";
 import { apiUrl } from "@/lib/api-client";
 import { workspaceKeys } from "@/lib/workspace";
@@ -48,7 +50,8 @@ export function useWorkspaceLiveUpdates() {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const workspaceId = activeWorkspace.id;
-	const isOwner = activeWorkspace.role === "owner";
+	// the people who approve get told when certificates wait for approval
+	const isOwner = useCan()("certificate.approve");
 
 	// reads the latest role and user without reconnecting the stream when they change
 	const notify = useEffectEvent((change: z.infer<typeof certificatesChangedSchema>) => {
@@ -79,6 +82,7 @@ export function useWorkspaceLiveUpdates() {
 				queryClient.invalidateQueries({ queryKey: workspaceKeys.usage(workspaceId) }),
 				queryClient.invalidateQueries({ queryKey: workspaceKeys.onboarding(workspaceId) }),
 				queryClient.invalidateQueries({ queryKey: workspaceKeys.dashboard(workspaceId) }),
+				queryClient.invalidateQueries({ queryKey: workspaceKeys.activity(workspaceId) }),
 			]);
 
 		source.addEventListener("ready", () => {
@@ -95,6 +99,16 @@ export function useWorkspaceLiveUpdates() {
 			if (!change) return;
 			void refreshCertificates();
 			notify(change);
+		});
+
+		// a new team action in the activity feed: refetch the feed and the unread badge
+		source.addEventListener("activity.created", () => {
+			void queryClient.invalidateQueries({ queryKey: workspaceKeys.activity(workspaceId) });
+		});
+
+		// the owner changed who may do what: refetch this session's permissions
+		source.addEventListener("permissions.changed", () => {
+			void queryClient.invalidateQueries({ queryKey: sessionKeys.all });
 		});
 
 		source.addEventListener("issuance.progress", (event) => {

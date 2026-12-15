@@ -1,8 +1,8 @@
-import { ArrowDownIcon, ArrowUpIcon, EyeIcon, FileBadgeIcon, ImageIcon, LockIcon, Trash2Icon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, EyeIcon, FileBadgeIcon, LockIcon, Trash2Icon } from "lucide-react";
 import { CertificateLightbox } from "@/components/shared/certificate-lightbox";
 import { ConfirmPopover } from "@/components/shared/confirm-popover";
 import { Button } from "@/components/ui/button";
-import { DesignPreview } from "@/features/designs";
+import { DesignCardThumbnail, DesignPreview } from "@/features/designs";
 import { useSession } from "@/hooks/use-session";
 
 /** what the card shows; `kind` is a display label when known */
@@ -29,9 +29,8 @@ export function AttachedDesignCard({
 
 	return (
 		<div className="flex overflow-hidden rounded-xl border">
-			{/* thumbnail placeholder: preview images come later */}
-			<div className="flex w-32 shrink-0 items-center justify-center bg-muted/40 sm:w-48">
-				<ImageIcon className="size-10 text-muted-foreground/40" strokeWidth={1} />
+			<div aria-hidden className="w-32 shrink-0 bg-muted/40 sm:w-48">
+				<DesignCardThumbnail workspaceId={activeWorkspace.id} designId={design.id} />
 			</div>
 			<div className="flex min-w-0 flex-1 flex-col gap-1 p-4">
 				<span className="truncate font-medium">{design.name}</span>

@@ -20,6 +20,7 @@ import { ChooseDesignDialog } from "@/features/design-editor";
 import {
 	DESIGN_KIND_LABELS,
 	DESIGN_KINDS,
+	DesignCardThumbnail,
 	type DesignKind,
 	designListQueryOptions,
 } from "@/features/designs";
@@ -95,7 +96,7 @@ export function AttachDesignDialog({ trigger, attachedIds, onAttach }: AttachDes
 							Select the design(s) you want to attach to the certificate template
 						</DialogTitle>
 						<DialogDescription className="text-sm">
-							Select at least one design. Private designs must be made public before they can be attached.
+							Select at least one design. Drafts must be published before they can be attached.
 						</DialogDescription>
 					</DialogHeader>
 					<div className="shrink-0 overflow-x-auto border-b px-6">
@@ -155,8 +156,8 @@ export function AttachDesignDialog({ trigger, attachedIds, onAttach }: AttachDes
 													isSelected && "border-primary bg-primary/5 hover:bg-primary/5",
 												)}
 											>
-												<div className="flex aspect-[4/3] items-center justify-center border-b bg-muted/40">
-													<ImageIcon className="size-10 text-muted-foreground/40" strokeWidth={1} />
+												<div aria-hidden className="aspect-[4/3] overflow-hidden border-b bg-muted/40">
+													<DesignCardThumbnail workspaceId={activeWorkspace.id} designId={d.id} />
 												</div>
 												<div className="flex items-center gap-3 p-4">
 													<div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -164,7 +165,7 @@ export function AttachDesignDialog({ trigger, attachedIds, onAttach }: AttachDes
 														<span className="flex items-center gap-1.5 text-sm text-muted-foreground">
 															{d.isPrivate ? (
 																<>
-																	<LockIcon className="size-3.5" /> Private: make it public to attach
+																	<LockIcon className="size-3.5" /> Draft: publish it to attach
 																</>
 															) : (
 																DESIGN_KIND_LABELS[d.kind]

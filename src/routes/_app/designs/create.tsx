@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import confetti from "canvas-confetti";
 import { ArrowLeftIcon, PlusIcon, SearchXIcon } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
+import { useRef, useState } from "react";
+import { toast } from "@/lib/toast";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,11 +14,12 @@ import {
 	BLANK_EDITOR_DOCUMENT,
 	type EditorDocument,
 	fromDesignDocument,
-	hasSessionUploads,
 	toDesignDocument,
 } from "@/features/design-editor/design-document";
-import { useCreateDesign } from "@/features/designs/api/design-mutations";
+import { handOffEditor, type LiveEditor } from "@/features/designs/created-design";
 import { designListQueryOptions } from "@/features/designs/api/design-queries";
+import { CreateDesignAction } from "@/features/designs/components/create-design-action";
+import type { Design } from "@/features/designs/schemas";
 import { DEFAULT_NAME_SEARCH_PARAMS, nextDefaultDesignName } from "@/features/designs/default-name";
 import { useSession } from "@/hooks/use-session";
 import { isApiError } from "@/lib/api-client";
@@ -42,11 +43,8 @@ export const Route = createFileRoute("/_app/designs/create")({
 	component: CreateDesignPage,
 });
 
-const UPLOADS_NOT_KEPT =
-	"Images you uploaded are only kept in this browser session until image uploads are supported.";
-
 function celebrate() {
-	toast.success("Design template created");
+	toast.success("Design template saved as a draft");
 	confetti({ particleCount: 120, spread: 80, startVelocity: 45, origin: { x: 0.5, y: 1 } });
 }
 
@@ -92,47 +90,38 @@ type NewDesignProps = { initialDocument: EditorDocument; initialName: string };
 function NewDesign({ initialDocument, initialName }: NewDesignProps) {
 	const { activeWorkspace } = useSession();
 	const navigate = useNavigate();
-	const createDesign = useCreateDesign(activeWorkspace.id);
 	const [name, setName] = useState(initialName);
 	// read once: the editor owns the document from here on
 	const [startingDocument] = useState(initialDocument);
+	const editorRef = useRef<LiveEditor | null>(null);
 
-	function handleCreate(document: EditorDocument) {
-		createDesign.mutate(
-			{ name: name.trim(), kind: "certificate", document: toDesignDocument(document) },
-			{
-				onSuccess: (design) => {
-					celebrate();
-					if (hasSessionUploads(document.elements)) toast.warning(UPLOADS_NOT_KEPT);
-					void navigate({
-						to: "/designs/$designId",
-						params: { designId: design.id },
-						search: { created: true },
-						replace: true,
-					});
-				},
-				onError: (error) => {
-					toast.error(
-						isApiError(error) ? error.message : "Couldn't create the design. Please try again.",
-					);
-				},
-			},
-		);
+	/** carries on in the edit page, which autosaves */
+	function handleCreated(design: Design) {
+		celebrate();
+		handOffEditor(design, editorRef);
+		void navigate({
+			to: "/designs/$designId",
+			params: { designId: design.id },
+			search: { created: true },
+			replace: true,
+		});
 	}
 
 	return (
 		<DesignEditor
 			initialDocument={startingDocument}
+			onSessionChange={(session) => {
+				editorRef.current = { name, session };
+			}}
 			renderHeader={(document) => (
-				<DesignEditorHeader
-					title="New Design Template"
-					name={name}
-					onNameChange={setName}
-					saveLabel="Create Design Template"
-					savingLabel="Creating…"
-					isSaving={createDesign.isPending}
-					onSave={() => handleCreate(document)}
-				/>
+				<DesignEditorHeader title="New Design Template" name={name} onNameChange={setName}>
+					<CreateDesignAction
+						workspaceId={activeWorkspace.id}
+						name={name}
+						document={toDesignDocument(document)}
+						onCreated={handleCreated}
+					/>
+				</DesignEditorHeader>
 			)}
 		/>
 	);
@@ -165,10 +154,10 @@ function TemplateNotFound() {
 				</p>
 			</div>
 			<div className="flex gap-2">
-				<Button variant="outline" render={<Link to="/designs" />}>
+				<Button variant="outline" nativeButton={false} render={<Link to="/designs" />}>
 					<ArrowLeftIcon /> Back to Design Templates
 				</Button>
-				<Button render={<Link to="/designs/create" />}>
+				<Button nativeButton={false} render={<Link to="/designs/create" />}>
 					<PlusIcon /> Start blank
 				</Button>
 			</div>
@@ -187,7 +176,7 @@ function TemplateLoadError({ onRetry }: { onRetry: () => void }) {
 				<Button variant="outline" onClick={onRetry}>
 					Try again
 				</Button>
-				<Button render={<Link to="/designs/create" />}>Start blank</Button>
+				<Button nativeButton={false} render={<Link to="/designs/create" />}>Start blank</Button>
 			</div>
 		</div>
 	);

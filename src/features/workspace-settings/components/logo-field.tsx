@@ -1,33 +1,29 @@
 import { ImageUpIcon, LoaderCircleIcon } from "lucide-react";
 import { type DragEvent, useRef, useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { IMAGE_ACCEPT, type ImageFile, readImageFile } from "@/lib/read-image-file";
+import { type Upload, useUploadImages } from "@/features/design-editor";
+import { IMAGE_ACCEPT } from "@/lib/read-image-file";
 import { cn } from "@/lib/utils";
 
 /** logos shorter than this look blurry on certificate pages and emails */
 const RECOMMENDED_MIN_HEIGHT = 200;
 
-type LogoFieldProps = { logo: ImageFile | null; onChange: (logo: ImageFile | null) => void };
+type LogoFieldProps = { logo: Upload | null; onChange: (logo: Upload | null) => void };
 
+/** Picks the logo; the file is uploaded right away, the workspace uses it once branding is saved. */
 export function LogoField({ logo, onChange }: LogoFieldProps) {
 	const inputRef = useRef<HTMLInputElement>(null);
-	const [isReading, setIsReading] = useState(false);
+	const { isUploading, upload } = useUploadImages(onChange);
 	const [isDragOver, setIsDragOver] = useState(false);
 
-	async function handleFile(file: File | undefined) {
-		if (!file) return;
-		setIsReading(true);
-		const result = await readImageFile(file);
-		setIsReading(false);
-		if (result.ok) onChange(result.image);
-		else toast.error(result.error);
+	function handleFile(file: File | undefined) {
+		if (file) void upload([file]);
 	}
 
 	function handleDrop(e: DragEvent<HTMLElement>) {
 		e.preventDefault();
 		setIsDragOver(false);
-		void handleFile(e.dataTransfer.files[0]);
+		handleFile(e.dataTransfer.files[0]);
 	}
 
 	const picker = (
@@ -37,7 +33,7 @@ export function LogoField({ logo, onChange }: LogoFieldProps) {
 			accept={IMAGE_ACCEPT}
 			hidden
 			onChange={(e) => {
-				void handleFile(e.currentTarget.files?.[0]);
+				handleFile(e.currentTarget.files?.[0]);
 				e.currentTarget.value = "";
 			}}
 		/>
@@ -55,14 +51,14 @@ export function LogoField({ logo, onChange }: LogoFieldProps) {
 					}}
 					onDragLeave={() => setIsDragOver(false)}
 					onDrop={handleDrop}
-					disabled={isReading}
+					disabled={isUploading}
 					aria-describedby="logo-hint"
 					className={cn(
 						"flex h-36 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm text-muted-foreground transition-colors outline-none hover:border-primary/60 hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring",
 						isDragOver && "border-primary bg-primary/5",
 					)}
 				>
-					{isReading ? <LoaderCircleIcon className="size-6 animate-spin" /> : <ImageUpIcon className="size-6" />}
+					{isUploading ? <LoaderCircleIcon className="size-6 animate-spin" /> : <ImageUpIcon className="size-6" />}
 					<span>
 						<span className="font-medium text-primary">Upload a logo</span> or drag it here
 					</span>
@@ -89,10 +85,10 @@ export function LogoField({ logo, onChange }: LogoFieldProps) {
 					</span>
 				</div>
 				<div className="flex shrink-0 gap-2">
-					<Button variant="outline" size="sm" disabled={isReading} onClick={() => inputRef.current?.click()}>
+					<Button variant="outline" size="sm" disabled={isUploading} onClick={() => inputRef.current?.click()}>
 						Replace
 					</Button>
-					<Button variant="ghost" size="sm" onClick={() => onChange(null)}>
+					<Button variant="ghost" size="sm" disabled={isUploading} onClick={() => onChange(null)}>
 						Remove
 					</Button>
 				</div>

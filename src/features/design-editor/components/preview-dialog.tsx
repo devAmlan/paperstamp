@@ -21,31 +21,40 @@ import {
 	samplePreviewData,
 	usedAttributes,
 } from "@/features/design-editor/preview-data";
+import { useSession } from "@/hooks/use-session";
+import type { DateFormat } from "@/shared/date-format";
 
 type PreviewDialogProps = {
 	elements: readonly EditorElement[];
 	customAttributes: readonly Attribute[];
+	dateFormat: DateFormat;
 	page: PageSize;
 	trigger: ReactElement;
 };
 
-export function PreviewDialog({ elements, customAttributes, page, trigger }: PreviewDialogProps) {
+export function PreviewDialog({ elements, customAttributes, dateFormat, page, trigger }: PreviewDialogProps) {
 	return (
 		<Dialog>
 			<DialogTrigger render={trigger} />
 			<DialogContent className="flex h-[calc(100dvh-4rem)] max-h-[56rem] flex-col sm:max-w-6xl">
-				<PreviewBody elements={elements} customAttributes={customAttributes} page={page} />
+				<PreviewBody
+					elements={elements}
+					customAttributes={customAttributes}
+					dateFormat={dateFormat}
+					page={page}
+				/>
 			</DialogContent>
 		</Dialog>
 	);
 }
 
 // mounts with the dialog, so every open starts from fresh sample data
-function PreviewBody({ elements, customAttributes, page }: Omit<PreviewDialogProps, "trigger">) {
+function PreviewBody({ elements, customAttributes, dateFormat, page }: Omit<PreviewDialogProps, "trigger">) {
+	const { activeWorkspace } = useSession();
 	const attributes = usedAttributes(elements, customAttributes);
-	// only per-certificate values are editable; issuer/template values come from settings
-	const editable = attributes.filter((a) => a.scope === "certificate");
-	const [data, setData] = useState<PreviewData>(() => samplePreviewData(attributes));
+	// issuer values are the workspace's own, so there's nothing to try out
+	const editable = attributes.filter((a) => a.group !== "Issuer");
+	const [data, setData] = useState<PreviewData>(() => samplePreviewData(attributes, activeWorkspace));
 
 	function setValue(placeholder: string, value: string) {
 		setData((prev) => ({ ...prev, [placeholder]: value }));
@@ -64,7 +73,7 @@ function PreviewBody({ elements, customAttributes, page }: Omit<PreviewDialogPro
 					</div>
 					{editable.length === 0 && (
 						<p className="text-sm text-muted-foreground">
-							This design has no recipient or certificate attributes. Add some from the Attributes
+							This design has no attributes to fill in. Add some from the Attributes
 							panel to try different values here.
 						</p>
 					)}
@@ -97,7 +106,7 @@ function PreviewBody({ elements, customAttributes, page }: Omit<PreviewDialogPro
 							</p>
 						) : (
 							<DesignPageView
-								elements={resolvePlaceholders(elements, data)}
+								elements={resolvePlaceholders({ elements, customAttributes, dateFormat }, data)}
 								page={page}
 								className="border shadow-sm"
 								// dynamic: largest size that fits the panel at the page's aspect ratio
@@ -108,7 +117,7 @@ function PreviewBody({ elements, customAttributes, page }: Omit<PreviewDialogPro
 				</div>
 			</div>
 			<div className="flex items-center justify-between border-t px-6 py-3">
-				<Button variant="ghost" onClick={() => setData(samplePreviewData(attributes))}>
+				<Button variant="ghost" onClick={() => setData(samplePreviewData(attributes, activeWorkspace))}>
 					<RotateCcwIcon /> Reset to default data
 				</Button>
 				<DialogClose render={<Button variant="outline" />}>Close</DialogClose>

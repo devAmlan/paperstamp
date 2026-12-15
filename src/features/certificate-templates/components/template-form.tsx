@@ -1,9 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ImageIcon, InfoIcon, PlusIcon, XIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { LoadingButton } from "@/components/shared/loading-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,14 +14,14 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useCreateTemplate, useUpdateTemplate } from "@/features/certificate-templates/api/template-mutations";
-import { templateOptionsQueryOptions } from "@/features/certificate-templates/api/template-queries";
+import { templateListQueryOptions, templateOptionsQueryOptions } from "@/features/certificate-templates/api/template-queries";
 import { ATTACHABLE_DESIGNS_PARAMS } from "@/features/certificate-templates/attachable-designs";
 import { AttachDesignDialog } from "@/features/certificate-templates/components/attach-design-dialog";
 import {
 	type AttachedDesignInfo,
 	AttachedDesignCard,
 } from "@/features/certificate-templates/components/attached-design-card";
-import { TemplateCreatedDialog } from "@/features/certificate-templates/components/template-created-dialog";
+import { type CreatedTemplate, TemplateCreatedDialog } from "@/features/certificate-templates/components/template-created-dialog";
 import {
 	type CertificateTemplate,
 	DURATION_UNITS,
@@ -134,6 +134,10 @@ export function TemplateForm({ template }: TemplateFormProps) {
 	const { data: options } = useSuspenseQuery(templateOptionsQueryOptions);
 	// names and kinds for attached designs (the same query the attach dialog uses)
 	const designs = useQuery(designListQueryOptions(activeWorkspace.id, ATTACHABLE_DESIGNS_PARAMS));
+	const queryClient = useQueryClient();
+	// kept mounted so it's up to date once a template is created
+	const templateCount = templateListQueryOptions(activeWorkspace.id, { limit: 1, offset: 0, sort: "-createdAt" });
+	useQuery({ ...templateCount, enabled: !isEditing });
 	const createTemplate = useCreateTemplate(activeWorkspace.id);
 	const updateTemplate = useUpdateTemplate(activeWorkspace.id, template?.id ?? "");
 	const isSaving = createTemplate.isPending || updateTemplate.isPending;
@@ -149,7 +153,7 @@ export function TemplateForm({ template }: TemplateFormProps) {
 		defaultValues: toFormValues(template),
 	});
 	const [skillInput, setSkillInput] = useState("");
-	const [created, setCreated] = useState<{ id: string; name: string } | null>(null);
+	const [created, setCreated] = useState<CreatedTemplate | null>(null);
 	const descriptionLength = useWatch({ control, name: "description" }).length;
 
 	function designInfo(id: string): AttachedDesignInfo {
@@ -176,7 +180,10 @@ export function TemplateForm({ template }: TemplateFormProps) {
 			});
 		} else {
 			createTemplate.mutate(body, {
-				onSuccess: (saved) => setCreated({ id: saved.id, name: saved.name }),
+				onSuccess: (saved) => {
+					const total = queryClient.getQueryData(templateCount.queryKey)?.pagination.total;
+					setCreated({ id: saved.id, name: saved.name, isFirst: total !== undefined && total <= 1 });
+				},
 				onError: handleSaveError,
 			});
 		}
@@ -349,18 +356,24 @@ export function TemplateForm({ template }: TemplateFormProps) {
 
 					<Separator />
 
-					<Section title="About & Skills" description="Add a detailed description of your event and the skills it covers.">
+					<Section
+						title="About & Skills"
+						description="Add a detailed description of your event and the skills it covers."
+					>
 						<FieldGroup>
 							<Field data-invalid={!!errors.description}>
-								<InfoLabel hint="Shown on the certificate page.">Description</InfoLabel>
+								<InfoLabel hint="Shown on the public verification page.">Description</InfoLabel>
 								<Textarea
 									rows={4}
 									maxLength={MAX_DESCRIPTION_LENGTH}
 									placeholder="ex. The holder of this badge attended ACME's Healthcare Webinar dedicated to the impact of political decisions on healthcare."
 									{...register("description")}
 								/>
-								<FieldDescription className="text-right">
-									{descriptionLength} / {MAX_DESCRIPTION_LENGTH}
+								<FieldDescription className="flex justify-between gap-4">
+									<span>Plain text. Line breaks are kept; markdown isn't supported.</span>
+									<span className="shrink-0 tabular-nums">
+										{descriptionLength} / {MAX_DESCRIPTION_LENGTH}
+									</span>
 								</FieldDescription>
 								<FieldError errors={[errors.description]} />
 							</Field>
@@ -386,6 +399,9 @@ export function TemplateForm({ template }: TemplateFormProps) {
 												onChange={(e) => setSkillInput(e.target.value)}
 												onKeyDown={addSkill}
 											/>
+											<FieldDescription>
+												Press Enter to add each skill, up to {MAX_SKILL_LENGTH} characters.
+											</FieldDescription>
 											{field.value.length > 0 && (
 												<div className="flex flex-wrap gap-2">
 													{field.value.map((s) => (
@@ -408,18 +424,6 @@ export function TemplateForm({ template }: TemplateFormProps) {
 								}}
 							/>
 						</FieldGroup>
-					</Section>
-
-					<Separator />
-
-					<Section
-						title="Earning Criteria"
-						description="Add an earning criteria to showcase the specific requirements to earn this award."
-					>
-						{/* ponytail: earning criteria editor not specified yet */}
-						<Button type="button" variant="outline" className="w-fit">
-							<PlusIcon /> Add Earning Criteria
-						</Button>
 					</Section>
 				</div>
 			</div>

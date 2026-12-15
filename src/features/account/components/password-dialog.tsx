@@ -18,7 +18,7 @@ export function PasswordDialog({ hasPassword, onPasswordSet }: PasswordDialogPro
 						<DialogTitle className="text-lg">{title}</DialogTitle>
 						<DialogDescription>
 							{hasPassword
-								? "Changing your password signs you out on your other devices."
+								? "Changing your password signs you out everywhere, including here. You'll sign in again with the new password."
 								: "Add a password so you can also sign in with your email."}
 						</DialogDescription>
 					</div>

@@ -1,11 +1,13 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { SettingsSidebar } from "@/components/settings-sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { requireSession } from "@/lib/route-guards";
+import { keepDesignersToDesigns, requireSession } from "@/lib/route-guards";
 
 export const Route = createFileRoute("/settings")({
-	beforeLoad: ({ context, location }) =>
-		requireSession({ queryClient: context.queryClient, currentPath: location.href }),
+	beforeLoad: async ({ context: { queryClient }, location }) => {
+		await requireSession({ queryClient, currentPath: location.href });
+		await keepDesignersToDesigns(queryClient, location.pathname);
+	},
 	component: SettingsLayout,
 });
 

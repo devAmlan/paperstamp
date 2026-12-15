@@ -15,8 +15,8 @@ export const Route = createFileRoute("/_app/certificates/")({
 		const session = await queryClient.ensureQueryData(sessionQueryOptions);
 		const workspace = session ? getActiveWorkspace(session) : undefined;
 		if (!workspace) return;
-		// prefetch only: a failed request shows the list's inline error instead of the route error screen
-		await queryClient.prefetchQuery(
+		// not awaited: the page opens right away and shows its skeleton (or inline error) itself
+		void queryClient.prefetchQuery(
 			certificateListQueryOptions(workspace.id, toCertificateListParams(resolveCertificateListSearch(deps))),
 		);
 	},

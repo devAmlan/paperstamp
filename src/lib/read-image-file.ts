@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+/** size limit; the server has the same one */
+export const MAX_IMAGE_MB = 2;
 const ACCEPTED_TYPES = ["image/svg+xml", "image/png", "image/jpeg"] as const;
 export const IMAGE_ACCEPT = ACCEPTED_TYPES.join(",");
 
@@ -9,8 +10,7 @@ const FALLBACK_SIZE = 300;
 
 const uploadFileSchema = z
 	.instanceof(File)
-	.refine((f) => ACCEPTED_TYPES.some((t) => t === f.type), "Only SVG, PNG and JPG files are supported.")
-	.refine((f) => f.size <= MAX_UPLOAD_BYTES, "Files must be 2 MB or smaller.");
+	.refine((f) => ACCEPTED_TYPES.some((t) => t === f.type), "Only SVG, PNG and JPG files are supported.");
 
 function startsWith(bytes: Uint8Array, signature: readonly number[]): boolean {
 	return signature.every((b, i) => bytes[i] === b);
@@ -49,13 +49,16 @@ export type ImageFile = { name: string; url: string; width: number; height: numb
 
 export type ReadImageResult = { ok: true; image: ImageFile } | { ok: false; error: string };
 
-/** validates type, size and leading bytes of an SVG/PNG/JPG (≤ 2 MB) picked by the user */
+/** validates type, size and leading bytes of an SVG/PNG/JPG picked by the user */
 export async function readImageFile(input: unknown): Promise<ReadImageResult> {
 	const parsed = uploadFileSchema.safeParse(input);
 	if (!parsed.success) {
 		return { ok: false, error: parsed.error.issues[0]?.message ?? "This file can't be uploaded." };
 	}
 	const file = parsed.data;
+	if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
+		return { ok: false, error: `Files must be ${MAX_IMAGE_MB} MB or smaller.` };
+	}
 	if (!(await hasMatchingSignature(file))) {
 		return { ok: false, error: "This file's contents don't match its type." };
 	}

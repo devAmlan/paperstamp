@@ -11,8 +11,12 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { type Attribute, customAttribute } from "@/features/design-editor/attributes";
 import { cn } from "@/lib/utils";
+
+const TYPES = ["text", "date", "email"] as const satisfies readonly Attribute["type"][];
+const TYPE_LABELS: Record<Attribute["type"], string> = { text: "Text", date: "Date", email: "Email" };
 
 type AddCustomAttributeDialogProps = {
 	existing: readonly Attribute[];
@@ -22,7 +26,8 @@ type AddCustomAttributeDialogProps = {
 export function AddCustomAttributeDialog({ existing, onCreate }: AddCustomAttributeDialogProps) {
 	const [isOpen, setIsOpen] = useState(false);
 	const [label, setLabel] = useState("");
-	const candidate = label.trim() ? customAttribute(label) : null;
+	const [type, setType] = useState<Attribute["type"]>("text");
+	const candidate = label.trim() ? customAttribute(label, type) : null;
 	const error = !label.trim()
 		? null
 		: candidate?.placeholder === "[custom.]"
@@ -33,7 +38,10 @@ export function AddCustomAttributeDialog({ existing, onCreate }: AddCustomAttrib
 
 	function handleOpenChange(open: boolean) {
 		setIsOpen(open);
-		if (!open) setLabel("");
+		if (!open) {
+			setLabel("");
+			setType("text");
+		}
 	}
 
 	function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -72,6 +80,27 @@ export function AddCustomAttributeDialog({ existing, onCreate }: AddCustomAttrib
 						>
 							{error ?? (candidate ? `Shown on the design as ${candidate.placeholder}` : " ")}
 						</p>
+					</div>
+					<div className="flex flex-col gap-2">
+						<Label htmlFor="custom-attribute-type">Type</Label>
+						<Select
+							value={type}
+							onValueChange={(v) => {
+								const next = TYPES.find((t) => t === v);
+								if (next) setType(next);
+							}}
+						>
+							<SelectTrigger id="custom-attribute-type" className="w-full">
+								<SelectValue>{TYPE_LABELS[type]}</SelectValue>
+							</SelectTrigger>
+							<SelectContent>
+								{TYPES.map((t) => (
+									<SelectItem key={t} value={t}>
+										{TYPE_LABELS[t]}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
 					</div>
 					<div className="flex justify-end gap-2">
 						<DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { TemplateIllustration } from "@/features/certificate-templates/components/template-illustration";
 
 const STORAGE_KEY = "certora:template-intro-seen";
 
@@ -45,13 +46,13 @@ export function TemplateIntroDialog() {
 						<DialogDescription className="text-base leading-relaxed text-foreground/80">
 							A Certificate Template includes{" "}
 							<strong className="text-foreground">all the details and settings for your certificate</strong>{" "}
-							— such as its name, design, description, and advanced options like expiration rules or
-							recipient permissions.
+							— such as its name, design, type, level, description, and the skills it covers.
 						</DialogDescription>
 						<Button onClick={() => handleOpenChange(false)}>Got It, Thanks!</Button>
 					</div>
-					{/* ponytail: placeholder until the illustration asset exists */}
-					<div className="hidden min-h-96 items-center justify-center bg-muted md:flex" />
+					<div className="hidden items-center justify-center bg-primary/5 p-8 md:flex">
+						<TemplateIllustration className="w-full max-w-sm" />
+					</div>
 				</motion.div>
 			</DialogContent>
 		</Dialog>

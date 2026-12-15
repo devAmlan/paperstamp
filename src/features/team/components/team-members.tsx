@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { SettingsSection } from "@/components/shared/settings-section";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +15,9 @@ import {
 	type TeammateRole,
 	useTeamMutations,
 } from "@/features/team/api/team";
+import { MemberExportSelect } from "@/features/permissions/components/member-export-select";
 import { AddTeammateDialog } from "@/features/team/components/add-teammate-dialog";
+import { useCan } from "@/hooks/use-can";
 import { useSession } from "@/hooks/use-session";
 import { isApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format-date";
@@ -24,7 +26,7 @@ import { formatDate } from "@/lib/format-date";
 export function TeamMembers() {
 	const { activeWorkspace, user } = useSession();
 	const members = useQuery(membersQueryOptions(activeWorkspace.id));
-	const isOwner = activeWorkspace.role === "owner";
+	const isOwner = useCan()("member.manage");
 
 	return (
 		<div className="min-h-0 flex-1 overflow-y-auto">
@@ -62,6 +64,7 @@ export function TeamMembers() {
 										<TableHead className="px-4">Name</TableHead>
 										<TableHead className="px-4">Role</TableHead>
 										<TableHead className="px-4">Joined</TableHead>
+										{isOwner && <TableHead className="px-4">Export</TableHead>}
 										{isOwner && <TableHead className="w-24 px-4">
 											<span className="sr-only">Actions</span>
 										</TableHead>}
@@ -150,6 +153,11 @@ function MemberRow({ member, isSelf, canManage, workspaceId }: MemberRowProps) {
 				)}
 			</TableCell>
 			<TableCell className="px-4 text-sm text-muted-foreground">{formatDate(member.joinedAt)}</TableCell>
+			{canManage && (
+				<TableCell className="px-4">
+					<MemberExportSelect workspaceId={workspaceId} member={member} />
+				</TableCell>
+			)}
 			{canManage && (
 				<TableCell className="px-4 text-right">
 					{isEditable && (

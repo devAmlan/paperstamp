@@ -1,16 +1,16 @@
 import type { ActiveFilter, FilterGroup, RemoteFilterOption } from "@/lib/filters";
 import { filterId, filterLabel } from "@/lib/filters";
-import { isPageSize, type PageSize } from "@/lib/pagination";
+import { DEFAULT_PAGE_SIZE, isPageSize, type PageSize } from "@/lib/pagination";
 import type { IssuedCertificate } from "@/lib/certificate-types";
 import {
 	CERTIFICATE_STATUS_LABELS,
 	CERTIFICATE_STATUSES,
+	type CertificateAttribute,
 	type CertificateListSearch,
 	type CertificateSort,
 	type CertificateStatusValue,
 } from "./schemas";
 
-const DEFAULT_PAGE_SIZE: PageSize = 100;
 const DEFAULT_SORT: CertificateSort = "-createdAt";
 const TEMPLATE_FILTER = "Certificate Template";
 const STATUS_FILTER = "Status";
@@ -27,6 +27,8 @@ export type CertificateListParams = {
 	statusNot?: CertificateStatusValue[];
 	issueDateFrom?: string;
 	issueDateTo?: string;
+	attribute?: Record<string, string[]>;
+	attributeNot?: Record<string, string[]>;
 };
 
 export type ResolvedCertificateListSearch = CertificateListSearch & {
@@ -58,15 +60,37 @@ export function toCertificateListParams(search: ResolvedCertificateListSearch): 
 		statusNot: search.statusNot,
 		issueDateFrom: search.issueDateFrom,
 		issueDateTo: search.issueDateTo,
+		attribute: search.attribute,
+		attributeNot: search.attributeNot,
 	};
 }
 
-export function certificateFilters(templates: readonly TemplateChoice[]): FilterGroup<IssuedCertificate>[] {
+/**
+ * Custom attributes offered as filters (e.g. College), with the values certificates have for them.
+ * Ones whose label would clash with a built-in filter (or each other) are left out.
+ */
+function filterableAttributes(attributes: readonly CertificateAttribute[]): CertificateAttribute[] {
+	const taken = new Set([TEMPLATE_FILTER, STATUS_FILTER]);
+	return attributes.filter((a) => {
+		if (taken.has(a.label) || a.values.length === 0) return false;
+		taken.add(a.label);
+		return true;
+	});
+}
+
+/** Template and status, then one filter per custom attribute the certificates have values for. */
+export function certificateFilters(
+	templates: readonly TemplateChoice[],
+	attributes: readonly CertificateAttribute[] = [],
+): FilterGroup<IssuedCertificate>[] {
 	return [
 		{
 			options: [
 				{ kind: "remote", label: TEMPLATE_FILTER, values: [...new Set(templates.map((t) => t.name))] },
 				{ kind: "remote", label: STATUS_FILTER, values: CERTIFICATE_STATUSES.map((s) => CERTIFICATE_STATUS_LABELS[s]) },
+				...filterableAttributes(attributes).map(
+					(a): RemoteFilterOption => ({ kind: "remote", label: a.label, values: a.values }),
+				),
 			],
 		},
 	];
@@ -82,10 +106,11 @@ function chip(
 	return { id: filterId(undefined, label), label: filterLabel(undefined, label), option, operator, values };
 }
 
-/** The filter chips the URL describes (template ids shown by name). */
+/** The filter chips the URL describes (template ids shown by name, attributes by label). */
 export function certificateFiltersFromSearch(
 	search: CertificateListSearch,
 	templates: readonly TemplateChoice[],
+	attributes: readonly CertificateAttribute[] = [],
 ): ActiveFilter<IssuedCertificate>[] {
 	const chips: ActiveFilter<IssuedCertificate>[] = [];
 	const templateIds = search.templateId ?? search.templateIdNot;
@@ -111,18 +136,35 @@ export function certificateFiltersFromSearch(
 			),
 		);
 	}
+	for (const attribute of filterableAttributes(attributes)) {
+		const values = search.attribute?.[attribute.placeholder] ?? search.attributeNot?.[attribute.placeholder];
+		if (!values) continue;
+		const operator = search.attribute?.[attribute.placeholder] ? "is" : "isNot";
+		chips.push(chip(attribute.label, values, operator, [...new Set([...attribute.values, ...values])]));
+	}
 	return chips;
 }
 
-type FilterSearch = Pick<CertificateListSearch, "templateId" | "templateIdNot" | "status" | "statusNot">;
+type FilterSearch = Pick<
+	CertificateListSearch,
+	"templateId" | "templateIdNot" | "status" | "statusNot" | "attribute" | "attributeNot"
+>;
 
 export function searchFromCertificateFilters(
 	filters: readonly ActiveFilter<IssuedCertificate>[],
 	templates: readonly TemplateChoice[],
+	attributes: readonly CertificateAttribute[] = [],
 ): FilterSearch {
 	const search: FilterSearch = {};
+	const byLabel = new Map(filterableAttributes(attributes).map((a) => [a.label, a.placeholder]));
 	for (const filter of filters) {
 		const isNot = filter.operator === "isNot";
+		const placeholder = byLabel.get(filter.option.label);
+		if (placeholder && filter.values.length > 0) {
+			const key = isNot ? "attributeNot" : "attribute";
+			search[key] = { ...search[key], [placeholder]: [...filter.values] };
+			continue;
+		}
 		if (filter.option.label === TEMPLATE_FILTER) {
 			const ids = templates.filter((t) => filter.values.includes(t.name)).map((t) => t.id);
 			if (ids.length > 0) search[isNot ? "templateIdNot" : "templateId"] = ids;

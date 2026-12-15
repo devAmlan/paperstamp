@@ -19,7 +19,7 @@ import {
 } from "@/features/certificates/api/issuance-queries";
 import type { Issuance, IssuanceRow } from "@/features/certificates/schemas";
 import { isApiError } from "@/lib/api-client";
-import { useSession } from "@/hooks/use-session";
+import { useCan } from "@/hooks/use-can";
 import { workspaceKeys } from "@/lib/workspace";
 
 /** Today as `YYYY-MM-DD` (UTC), matching how the API reads dates. */
@@ -46,8 +46,11 @@ export function IssuancePreview({ issuance, workspaceId }: IssuancePreviewProps)
 	);
 }
 
+/** recipients offered in the preview picker; not a paged list */
+const PREVIEW_ROWS = 100;
+
 function IssueForm({ issuance, workspaceId }: IssuancePreviewProps) {
-	const validRows = useQuery(issuanceRowsQueryOptions(workspaceId, issuance.id, 0, "valid"));
+	const validRows = useQuery(issuanceRowsQueryOptions(workspaceId, issuance.id, { limit: PREVIEW_ROWS, offset: 0 }, "valid"));
 	const m = useIssuanceMutations(workspaceId, issuance.id);
 	const [rowId, setRowId] = useState<string>();
 	const [issueDate, setIssueDate] = useState(todayIso);
@@ -57,8 +60,10 @@ function IssueForm({ issuance, workspaceId }: IssuancePreviewProps) {
 	const rows = validRows.data?.data ?? [];
 	const selected = rows.find((r) => r.id === rowId) ?? rows[0];
 	const skipped = issuance.rowCount - issuance.validRowCount;
-	// only owners issue directly; everyone else's certificates wait for an owner's approval
-	const needsApproval = useSession().activeWorkspace.role !== "owner";
+	const can = useCan();
+	// people who can approve issue directly; everyone else's certificates wait for approval
+	const needsApproval = !can("certificate.approve");
+	const canExport = can("certificate.export");
 	const noun = issuance.validRowCount === 1 ? "certificate" : "certificates";
 	const expirationError = expirationDate !== "" && expirationDate <= issueDate;
 
@@ -85,82 +90,84 @@ function IssueForm({ issuance, workspaceId }: IssuancePreviewProps) {
 	}
 
 	return (
-		<div className="grid min-h-0 flex-1 gap-6 overflow-y-auto p-6 lg:grid-cols-[1fr_22rem]">
-			<Card className="gap-4 p-4">
-				<div className="flex flex-wrap items-center gap-3">
-					<Label htmlFor="preview-recipient" className="shrink-0">
-						Preview for
-					</Label>
-					<Select value={selected?.id ?? null} onValueChange={(v) => typeof v === "string" && setRowId(v)}>
-						<SelectTrigger id="preview-recipient" className="min-w-64 flex-1">
-							<SelectValue>{() => (selected ? rowLabel(selected, issuance) : "Loading recipients…")}</SelectValue>
-						</SelectTrigger>
-						<SelectContent>
-							{rows.map((r) => (
-								<SelectItem key={r.id} value={r.id}>
-									{rowLabel(r, issuance)}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-					{selected && (
-						<Button
-							variant="outline"
-							size="sm"
-							nativeButton={false}
-							render={<a href={issuancePreviewUrl(issuance.id, selected.id, "pdf")} target="_blank" rel="noreferrer" />}
-						>
-							<FileDownIcon /> PDF
-						</Button>
+		<div className="min-h-0 flex-1 overflow-y-auto">
+			<div className="grid gap-6 p-6 lg:grid-cols-[1fr_22rem]">
+				<Card className="gap-4 p-4">
+					<div className="flex flex-wrap items-center gap-3">
+						<Label htmlFor="preview-recipient" className="shrink-0">
+							Preview for
+						</Label>
+						<Select value={selected?.id ?? null} onValueChange={(v) => typeof v === "string" && setRowId(v)}>
+							<SelectTrigger id="preview-recipient" className="min-w-64 flex-1">
+								<SelectValue>{() => (selected ? rowLabel(selected, issuance) : "Loading recipients…")}</SelectValue>
+							</SelectTrigger>
+							<SelectContent>
+								{rows.map((r) => (
+									<SelectItem key={r.id} value={r.id}>
+										{rowLabel(r, issuance)}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+						{selected && canExport && (
+							<Button
+								variant="outline"
+								size="sm"
+								nativeButton={false}
+								render={<a href={issuancePreviewUrl(issuance.id, selected.id, "pdf")} target="_blank" rel="noreferrer" />}
+							>
+								<FileDownIcon /> PDF
+							</Button>
+						)}
+					</div>
+					{selected ? (
+						<CertificateImage
+							key={selected.id}
+							src={issuancePreviewUrl(issuance.id, selected.id, "png")}
+							alt={`Certificate preview for ${rowLabel(selected, issuance)}`}
+						/>
+					) : (
+						<Skeleton className="aspect-[1123/794] w-full rounded-md" />
 					)}
-				</div>
-				{selected ? (
-					<CertificateImage
-						key={selected.id}
-						src={issuancePreviewUrl(issuance.id, selected.id, "png")}
-						alt={`Certificate preview for ${rowLabel(selected, issuance)}`}
-					/>
-				) : (
-					<Skeleton className="aspect-[1123/794] w-full rounded-md" />
-				)}
-				<p className="text-xs text-muted-foreground">
-					The certificate ID shown is a sample; each certificate gets its own code when issued.
-				</p>
-			</Card>
-			<Card className="h-fit gap-5 p-5">
-				<div className="flex flex-col gap-1">
-					<h2 className="text-lg font-semibold">{needsApproval ? "Send for approval" : "Issue certificates"}</h2>
-					<p className="text-sm text-muted-foreground">
-						{issuance.validRowCount} {noun} will be {needsApproval ? "sent to the workspace owner for approval" : "issued"}
-						{skipped > 0 && `; ${skipped} recipient(s) with issues will be skipped`}.
-						{needsApproval && " They're issued once the owner approves them."}
+					<p className="text-xs text-muted-foreground">
+						The certificate ID shown is a sample; each certificate gets its own code when issued.
 					</p>
-				</div>
-				<div className="flex flex-col gap-2">
-					<Label>Issue date</Label>
-					<DatePicker value={issueDate} onChange={(v) => setIssueDate(v || todayIso())} />
-				</div>
-				<div className="flex flex-col gap-2">
-					<Label>Expiration date (optional)</Label>
-					<DatePicker value={expirationDate} onChange={setExpirationDate} placeholder="No expiration" />
-					{expirationError && <p className="text-sm text-destructive">Must be after the issue date.</p>}
-					<p className="text-xs text-muted-foreground">Applies to recipients without their own expiry date.</p>
-				</div>
-				{m.issue.isError && (
-					<p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-						{isApiError(m.issue.error) ? m.issue.error.message : "Couldn't issue the certificates. Please try again."}
-					</p>
-				)}
-				<LoadingButton
-					isLoading={m.issue.isPending}
-					loadingText={needsApproval ? "Sending…" : "Issuing…"}
-					disabled={expirationError}
-					onClick={handleIssue}
-				>
-					{needsApproval ? "Send" : "Issue"} {issuance.validRowCount} {noun}
-					{needsApproval && " for approval"}
-				</LoadingButton>
-			</Card>
+				</Card>
+				<Card className="h-fit gap-5 p-5">
+					<div className="flex flex-col gap-1">
+						<h2 className="text-lg font-semibold">{needsApproval ? "Send for approval" : "Issue certificates"}</h2>
+						<p className="text-sm text-muted-foreground">
+							{issuance.validRowCount} {noun} will be {needsApproval ? "sent to the workspace owner for approval" : "issued"}
+							{skipped > 0 && `; ${skipped} recipient(s) with issues will be skipped`}.
+							{needsApproval && " They're issued once the owner approves them."}
+						</p>
+					</div>
+					<div className="flex flex-col gap-2">
+						<Label>Issue date</Label>
+						<DatePicker value={issueDate} onChange={(v) => setIssueDate(v || todayIso())} />
+					</div>
+					<div className="flex flex-col gap-2">
+						<Label>Expiration date (optional)</Label>
+						<DatePicker value={expirationDate} onChange={setExpirationDate} placeholder="No expiration" />
+						{expirationError && <p className="text-sm text-destructive">Must be after the issue date.</p>}
+						<p className="text-xs text-muted-foreground">Applies to recipients without their own expiry date.</p>
+					</div>
+					{m.issue.isError && (
+						<p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+							{isApiError(m.issue.error) ? m.issue.error.message : "Couldn't issue the certificates. Please try again."}
+						</p>
+					)}
+					<LoadingButton
+						isLoading={m.issue.isPending}
+						loadingText={needsApproval ? "Sending…" : "Issuing…"}
+						disabled={expirationError}
+						onClick={handleIssue}
+					>
+						{needsApproval ? "Send" : "Issue"} {issuance.validRowCount} {noun}
+						{needsApproval && " for approval"}
+					</LoadingButton>
+				</Card>
+			</div>
 		</div>
 	);
 }

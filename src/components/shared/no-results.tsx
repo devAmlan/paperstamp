@@ -1,4 +1,4 @@
-import { FilterXIcon, SearchXIcon, XIcon } from "lucide-react";
+import { FilterXIcon, InboxIcon, SearchXIcon, XIcon } from "lucide-react";
 import { motion } from "motion/react";
 import { EmptyIllustration } from "@/components/shared/empty-illustration";
 import { Button } from "@/components/ui/button";
@@ -19,10 +19,14 @@ export function NoResults({ plural, search, hasFilters, onClearSearch, onClearFi
 	const isSearching = search !== "" && onClearSearch !== undefined;
 	const title = isSearching
 		? `No ${plural} match “${search}”${hasFilters ? " with the current filters" : ""}`
-		: `No ${plural} match the current filters`;
+		: hasFilters
+			? `No ${plural} match the current filters`
+			: `No ${plural} yet`;
 	const hint = isSearching
 		? `Check the spelling, or search for just part of the name${hasFilters ? ", or remove a filter" : ""}.`
-		: "Try removing a filter or choosing different values.";
+		: hasFilters
+			? "Try removing a filter or choosing different values."
+			: `Once you add ${plural}, they'll show up here.`;
 
 	return (
 		<motion.div
@@ -32,7 +36,7 @@ export function NoResults({ plural, search, hasFilters, onClearSearch, onClearFi
 			animate={{ opacity: 1, y: 0 }}
 			transition={{ duration: 0.22, ease: "easeOut" }}
 		>
-			<EmptyIllustration icon={isSearching ? SearchXIcon : FilterXIcon} />
+			<EmptyIllustration icon={isSearching ? SearchXIcon : hasFilters ? FilterXIcon : InboxIcon} />
 			<div className="flex max-w-lg flex-col gap-2">
 				<h2 className="text-lg font-semibold break-words">{title}</h2>
 				<p className="text-sm text-muted-foreground">{hint}</p>

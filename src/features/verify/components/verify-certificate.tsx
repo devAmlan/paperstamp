@@ -1,22 +1,22 @@
 import {
-	AwardIcon,
 	BadgeCheckIcon,
 	CalendarClockIcon,
-	FileImageIcon,
-	FileTextIcon,
-	LoaderCircleIcon,
 	SearchXIcon,
 	TriangleAlertIcon,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
-import { toast } from "sonner";
+import { type ReactNode, useEffect } from "react";
+import logo from "@/assets/logo.png";
 import { CertificateImage } from "@/components/shared/certificate-image";
+import { IssuerMark } from "@/components/shared/issuer-mark";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { type PublicCertificate, publicDownloadPath } from "@/features/verify/public-certificate";
-import { apiDownload, isApiError } from "@/lib/api-client";
+import { CertificateActions } from "@/features/verify/components/certificate-actions";
+import { type PublicCertificate, recordCertificateEvent } from "@/features/verify/public-certificate";
 import { cn } from "@/lib/utils";
+
+/** certificate and, below it, what it's for; status and actions beside them (in between on phones) */
+const LAYOUT = "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]";
 
 const LONG_DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeZone: "UTC" });
 
@@ -25,14 +25,25 @@ function formatIsoDate(value: string): string {
 	return LONG_DATE.format(new Date(`${value}T00:00:00Z`));
 }
 
-function PublicShell({ children }: { children: ReactNode }) {
+type PublicShellProps = {
+	/** who issued the certificate being shown; none while loading or if there isn't one */
+	issuer?: PublicCertificate;
+	children: ReactNode;
+};
+
+function PublicShell({ issuer, children }: PublicShellProps) {
 	return (
 		<div className="min-h-svh bg-muted/30">
 			<header className="border-b bg-background">
-				<div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
-					<AwardIcon className="size-6" aria-hidden />
-					<span className="text-lg font-semibold tracking-tight">Certora</span>
-					<span className="ml-2 text-sm text-muted-foreground">Certificate verification</span>
+				<div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
+					{issuer?.issuerName && (
+						<IssuerMark name={issuer.issuerName} logoUrl={issuer.issuerLogoUrl} color={issuer.brandColor} />
+					)}
+					{/* always there: the page vouches for the certificate, not the issuer */}
+					<span className="ml-auto flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground">
+						<span className="hidden sm:inline">Certificate verification by</span>
+						<img src={logo} alt="Jayaho" className="h-8 w-auto" />
+					</span>
 				</div>
 			</header>
 			<main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">{children}</main>
@@ -43,9 +54,9 @@ function PublicShell({ children }: { children: ReactNode }) {
 export function VerifyCertificatePending() {
 	return (
 		<PublicShell>
-			<div className="grid gap-6 lg:grid-cols-[1fr_22rem]" aria-busy>
-				<Skeleton className="aspect-[1123/794] w-full rounded-xl" />
-				<Skeleton className="h-80 rounded-xl" />
+			<div className={LAYOUT} aria-busy>
+				<Skeleton className="aspect-[1123/794] w-full" />
+				<Skeleton className="h-[32rem] rounded-xl" />
 			</div>
 		</PublicShell>
 	);
@@ -82,87 +93,128 @@ export function VerifyCertificateError({ onRetry }: { onRetry: () => void }) {
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {
 	return (
-		<div className="flex flex-col gap-0.5">
-			<dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</dt>
-			<dd className="text-sm">{children}</dd>
+		<div className="flex min-w-0 flex-col gap-0.5">
+			<dt className="text-xs text-muted-foreground">{label}</dt>
+			<dd className="text-sm font-medium break-words">{children}</dd>
 		</div>
 	);
 }
 
-/** The public verification page: the certificate, whether it's valid, and downloads. */
-export function VerifyCertificate({ certificate }: { certificate: PublicCertificate }) {
-	const [downloading, setDownloading] = useState<"pdf" | "png" | null>(null);
+/** Whether it can be trusted: what someone checking the certificate came for. */
+function VerificationStatus({ certificate }: { certificate: PublicCertificate }) {
+	const issuer = certificate.issuerName || "the organisation";
 	const isValid = certificate.status === "valid";
+	return (
+		<div role="status" className={cn("flex items-start gap-3 p-4", isValid ? "bg-success/10" : "bg-warning/15")}>
+			{isValid ? (
+				<BadgeCheckIcon className="size-5 shrink-0 text-success" aria-hidden />
+			) : (
+				<CalendarClockIcon className="size-5 shrink-0 text-warning" aria-hidden />
+			)}
+			<div className="flex min-w-0 flex-col gap-0.5">
+				<p className="font-semibold">{isValid ? "Verified certificate" : "Expired certificate"}</p>
+				<p className="text-sm break-words text-muted-foreground">
+					{isValid ? `Issued by ${issuer} and valid today` : `Issued by ${issuer}, but no longer valid`}
+				</p>
+			</div>
+		</div>
+	);
+}
 
-	async function handleDownload(format: "pdf" | "png") {
-		setDownloading(format);
-		try {
-			await apiDownload(publicDownloadPath(certificate.code, format), `certificate-${certificate.code}.${format}`);
-		} catch (e) {
-			toast.error(isApiError(e) ? e.message : "Couldn't download the certificate. Please try again.");
-		} finally {
-			setDownloading(null);
-		}
+const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+
+/** What the certificate was awarded for. */
+function AboutCertificate({ certificate }: { certificate: PublicCertificate }) {
+	const { certificateTemplateDescription: description, type, level, format, duration, skills } = certificate;
+	const facts = [
+		{ label: "Type", value: type ? capitalize(type) : "Not specified" },
+		{ label: "Format", value: format ? capitalize(format) : "Not specified" },
+	];
+	if (level) facts.push({ label: "Level", value: capitalize(level) });
+	if (duration) {
+		const unit = duration.value === 1 ? duration.unit.replace(/s$/, "") : duration.unit;
+		facts.push({ label: "Duration", value: `${duration.value} ${unit}` });
 	}
 
 	return (
-		<PublicShell>
-			<div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
+		<section aria-labelledby="about-heading" className="flex flex-col gap-5 border-t pt-6">
+			<h2 id="about-heading" className="text-lg font-semibold">
+				About this certificate
+			</h2>
+			{description && (
+				<p className="max-w-prose text-sm leading-relaxed break-words whitespace-pre-line">{description}</p>
+			)}
+			<dl className="flex flex-wrap gap-x-10 gap-y-4">
+				{facts.map(({ label, value }) => (
+					<Detail key={label} label={label}>
+						{value}
+					</Detail>
+				))}
+			</dl>
+			{skills.length > 0 && (
+				<div className="flex flex-col gap-2">
+					<h3 className="text-xs text-muted-foreground">Skills</h3>
+					<ul className="flex flex-wrap gap-2">
+						{skills.map((skill) => (
+							<li key={skill} className="max-w-full rounded-md bg-muted px-2.5 py-1 text-sm break-words">
+								{skill}
+							</li>
+						))}
+					</ul>
+				</div>
+			)}
+		</section>
+	);
+}
+
+/** The public certificate page: the certificate next to its status and actions, then what it's for. */
+export function VerifyCertificate({ certificate }: { certificate: PublicCertificate }) {
+	const { code, issuerEmail } = certificate;
+
+	useEffect(() => recordCertificateEvent(code, { type: "viewed" }), [code]);
+
+	return (
+		<PublicShell issuer={certificate}>
+			<div className={LAYOUT}>
 				<CertificateImage
 					src={certificate.imageUrl}
 					alt={`${certificate.certificateTemplateName} certificate awarded to ${certificate.recipientName}`}
+					// portrait pages too fit on the screen next to the actions
+					imageClassName="mx-auto w-auto max-w-full lg:max-h-[calc(100svh-8rem)]"
 				/>
-				<Card className="gap-6 p-6">
-					<div
-						role="status"
-						className={cn(
-							"flex items-start gap-3 rounded-lg border p-3",
-							isValid
-								? "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-200"
-								: "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200",
-						)}
-					>
-						{isValid ? (
-							<BadgeCheckIcon className="mt-0.5 size-5 shrink-0" />
-						) : (
-							<CalendarClockIcon className="mt-0.5 size-5 shrink-0" />
-						)}
-						<div className="flex flex-col gap-0.5">
-							<p className="font-semibold">{isValid ? "Verified certificate" : "Expired certificate"}</p>
-							<p className="text-sm opacity-80">
-								{isValid
-									? `Issued by ${certificate.issuerName || "the organisation"} and currently valid.`
-									: `Issued by ${certificate.issuerName || "the organisation"}; it expired on ${certificate.expirationDate ? formatIsoDate(certificate.expirationDate) : "its expiry date"}.`}
-							</p>
+				<Card className="gap-0 py-0 lg:sticky lg:top-8 lg:row-span-2">
+					<VerificationStatus certificate={certificate} />
+					<div className="flex flex-col gap-6 p-5">
+						<div className="flex flex-col gap-1">
+							<h1 className="text-2xl font-semibold text-balance break-words">{certificate.recipientName}</h1>
+							<p className="break-words text-muted-foreground">{certificate.certificateTemplateName}</p>
 						</div>
-					</div>
-					<div className="flex flex-col gap-1">
-						<h1 className="text-xl font-semibold">{certificate.recipientName}</h1>
-						<p className="text-sm text-muted-foreground">{certificate.certificateTemplateName}</p>
-					</div>
-					{certificate.certificateTemplateDescription && (
-						<p className="text-sm text-muted-foreground">{certificate.certificateTemplateDescription}</p>
-					)}
-					<dl className="grid grid-cols-2 gap-4">
-						<Detail label="Issued by">{certificate.issuerName || "—"}</Detail>
-						<Detail label="Issue date">{formatIsoDate(certificate.issueDate)}</Detail>
-						<Detail label="Expires">
-							{certificate.expirationDate ? formatIsoDate(certificate.expirationDate) : "Never"}
-						</Detail>
-						<Detail label="Certificate ID">
-							<span className="font-mono text-xs break-all">{certificate.code}</span>
-						</Detail>
-					</dl>
-					<div className="flex flex-col gap-2">
-						<Button disabled={downloading !== null} onClick={() => void handleDownload("pdf")}>
-							{downloading === "pdf" ? <LoaderCircleIcon className="animate-spin" /> : <FileTextIcon />} Download PDF
-						</Button>
-						<Button variant="outline" disabled={downloading !== null} onClick={() => void handleDownload("png")}>
-							{downloading === "png" ? <LoaderCircleIcon className="animate-spin" /> : <FileImageIcon />} Download
-							image
-						</Button>
+						<CertificateActions certificate={certificate} />
+						<dl className="grid grid-cols-2 gap-4 border-t pt-5">
+							<Detail label="Issued">{formatIsoDate(certificate.issueDate)}</Detail>
+							<Detail label={certificate.status === "expired" ? "Expired" : "Expires"}>
+								{certificate.expirationDate ? formatIsoDate(certificate.expirationDate) : "Never"}
+							</Detail>
+							<div className="col-span-2">
+								<Detail label="Certificate ID">
+									<span className="font-mono">{code}</span>
+								</Detail>
+							</div>
+						</dl>
+						{issuerEmail && (
+							<p className="text-sm text-muted-foreground">
+								Something wrong?{" "}
+								<a
+									href={`mailto:${issuerEmail}?subject=${encodeURIComponent(`Certificate ${code}`)}`}
+									className="font-medium text-foreground underline underline-offset-4"
+								>
+									Contact the issuer
+								</a>
+							</p>
+						)}
 					</div>
 				</Card>
+				<AboutCertificate certificate={certificate} />
 			</div>
 		</PublicShell>
 	);

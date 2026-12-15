@@ -1,17 +1,22 @@
-import { BanIcon, CheckIcon, DownloadIcon, LoaderCircleIcon, MailIcon, SendIcon, Trash2Icon, XIcon } from "lucide-react";
-import { motion } from "motion/react";
+import { BanIcon, CheckIcon, DownloadIcon, LoaderCircleIcon, SendIcon, Trash2Icon } from "lucide-react";
+import { BulkActionBar } from "@/components/shared/bulk-action-bar";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import type { ReviewAction } from "@/features/certificates/api/certificate-mutations";
+import { useCan } from "@/hooks/use-can";
+import { ApproveCertificatesDialog } from "@/features/certificates/components/approve-certificates-dialog";
 import { ExportCertificatesDialog } from "@/features/certificates/components/export-certificates-dialog";
 import { RejectCertificatesDialog } from "@/features/certificates/components/reject-certificates-dialog";
 
 type CertificateBulkActionsProps = {
 	selectedIds: readonly string[];
 	isAllSelected: boolean;
-	/** selected certificates waiting for an owner's approval */
-	pendingIds: readonly string[];
+	/** selected certificates an owner can approve (waiting for approval or rejected) */
+	approvableIds: readonly string[];
+	/** selected certificates an owner can reject (waiting for approval or issued) */
+	rejectableIds: readonly string[];
+	/** how many of `rejectableIds` are already issued */
+	rejectableIssuedCount: number;
 	/** selected certificates an owner rejected (can be sent for approval again) */
 	rejectedIds: readonly string[];
 	/** owners only */
@@ -20,6 +25,8 @@ type CertificateBulkActionsProps = {
 	onReview: (action: ReviewAction, ids: readonly string[], reason?: string) => Promise<unknown>;
 	/** owners and admins only */
 	canDelete: boolean;
+	/** selected certificates the user may delete (admins: their own that aren't issued) */
+	deletableIds: readonly string[];
 	isDeleting: boolean;
 	onClear: () => void;
 	onDelete: () => void;
@@ -28,106 +35,127 @@ type CertificateBulkActionsProps = {
 export function CertificateBulkActions({
 	selectedIds,
 	isAllSelected,
-	pendingIds,
+	approvableIds,
+	rejectableIds,
+	rejectableIssuedCount,
 	rejectedIds,
 	canApprove,
 	reviewing,
 	onReview,
 	canDelete,
+	deletableIds,
 	isDeleting,
 	onClear,
 	onDelete,
 }: CertificateBulkActionsProps) {
+	const canExport = useCan()("certificate.export");
 	const selectedCount = selectedIds.length;
-	const noun = selectedCount === 1 ? "1 certificate" : `${selectedCount} certificates`;
+	const deleteCount = deletableIds.length;
+	const deleteNoun = deleteCount === 1 ? "1 certificate" : `${deleteCount} certificates`;
 	return (
-		<motion.div
-			role="toolbar"
-			aria-label="Selected certificates actions"
-			initial={{ opacity: 0, y: 16 }}
-			animate={{ opacity: 1, y: 0 }}
-			exit={{ opacity: 0, y: 16 }}
-			transition={{ type: "spring", bounce: 0.1, duration: 0.25 }}
-			className="flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-lg"
+		<BulkActionBar
+			label="Selected certificates actions"
+			count={isAllSelected ? `All (${selectedCount})` : selectedCount}
+			onClear={onClear}
 		>
-			<span role="status" className="whitespace-nowrap px-2.5 text-sm">
-				<span className="font-semibold">{isAllSelected ? `All (${selectedCount})` : selectedCount}</span>{" "}
-				selected
-			</span>
-			<Separator orientation="vertical" className="mx-1 h-5" />
-			{/* ponytail: Resend Email is inert until emails are sent */}
-			<ExportCertificatesDialog
-				ids={selectedIds}
-				trigger={
-					<Button variant="ghost" size="sm" aria-label="Export">
-						<DownloadIcon /> <span className="hidden sm:inline">Export</span>
-					</Button>
-				}
-			/>
+			{canExport && (
+				<ExportCertificatesDialog
+					ids={selectedIds}
+					trigger={
+						<Button variant="ghost" size="sm" aria-label="Export">
+							<DownloadIcon /> <span className="hidden sm:inline">Export</span>
+						</Button>
+					}
+				/>
+			)}
+			{/* v2 (email): Resend Email
 			<Button variant="ghost" size="sm" aria-label="Resend Email">
 				<MailIcon /> <span className="hidden sm:inline">Resend Email</span>
 			</Button>
-			{canApprove && pendingIds.length > 0 && (
-				<>
-					<Button
-						variant="ghost"
-						size="sm"
-						aria-label={`Approve ${pendingIds.length}`}
-						disabled={reviewing !== null}
-						className="text-success hover:bg-success/10 hover:text-success"
-						onClick={() => void onReview("approve", pendingIds).catch(() => undefined)}
-					>
-						{reviewing === "approve" ? <LoaderCircleIcon className="animate-spin" /> : <CheckIcon />}{" "}
-						<span className="hidden sm:inline">Approve ({pendingIds.length})</span>
-					</Button>
-					<RejectCertificatesDialog
-						count={pendingIds.length}
-						isPending={reviewing === "reject"}
-						onReject={(reason) => onReview("reject", pendingIds, reason)}
-						trigger={
-							<Button variant="ghost" size="sm" aria-label={`Reject ${pendingIds.length}`} disabled={reviewing !== null}>
-								<BanIcon /> <span className="hidden sm:inline">Reject ({pendingIds.length})</span>
-							</Button>
-						}
-					/>
-				</>
+			*/}
+			{canApprove && (
+				<ApproveCertificatesDialog
+					count={approvableIds.length}
+					isPending={reviewing === "approve"}
+					onApprove={() => onReview("approve", approvableIds)}
+					trigger={
+						<Button
+							variant="ghost"
+							size="sm"
+							aria-label={`Approve ${approvableIds.length}`}
+							title={approvableIds.length === 0 ? "Select certificates waiting for approval or rejected" : undefined}
+							disabled={approvableIds.length === 0 || reviewing !== null}
+							className="text-success hover:bg-success/10 hover:text-success"
+						>
+							<CheckIcon /> <span className="hidden sm:inline">Approve{approvableIds.length > 0 ? ` (${approvableIds.length})` : ""}</span>
+						</Button>
+					}
+				/>
 			)}
-			<Button
-				variant="ghost"
-				size="sm"
-				aria-label="Send for Approval"
-				title={rejectedIds.length === 0 ? "Select rejected certificates to send them for approval again" : undefined}
-				disabled={rejectedIds.length === 0 || reviewing !== null}
-				onClick={() => void onReview("submit", rejectedIds).catch(() => undefined)}
-			>
-				{reviewing === "submit" ? <LoaderCircleIcon className="animate-spin" /> : <SendIcon />}{" "}
-				<span className="hidden sm:inline">
-					Send for Approval{rejectedIds.length > 0 ? ` (${rejectedIds.length})` : ""}
-				</span>
-			</Button>
+			{canApprove && (
+				<RejectCertificatesDialog
+					count={rejectableIds.length}
+					issuedCount={rejectableIssuedCount}
+					isPending={reviewing === "reject"}
+					onReject={(reason) => onReview("reject", rejectableIds, reason)}
+					trigger={
+						<Button
+							variant="ghost"
+							size="sm"
+							aria-label={`Reject ${rejectableIds.length}`}
+							title={rejectableIds.length === 0 ? "Select certificates waiting for approval or issued" : undefined}
+							disabled={rejectableIds.length === 0 || reviewing !== null}
+							className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+						>
+							<BanIcon /> <span className="hidden sm:inline">Reject{rejectableIds.length > 0 ? ` (${rejectableIds.length})` : ""}</span>
+						</Button>
+					}
+				/>
+			)}
+			{/* owners approve rejected certificates directly instead */}
+			{!canApprove && (
+				<Button
+					variant="ghost"
+					size="sm"
+					aria-label="Send for Approval"
+					title={rejectedIds.length === 0 ? "Select rejected certificates to send them for approval again" : undefined}
+					disabled={rejectedIds.length === 0 || reviewing !== null}
+					onClick={() => void onReview("submit", rejectedIds).catch(() => undefined)}
+				>
+					{reviewing === "submit" ? <LoaderCircleIcon className="animate-spin" /> : <SendIcon />}{" "}
+					<span className="hidden sm:inline">
+						Send for Approval{rejectedIds.length > 0 ? ` (${rejectedIds.length})` : ""}
+					</span>
+				</Button>
+			)}
 			{canDelete && (
 				<ConfirmDeleteDialog
-					title={`Delete ${noun}?`}
-					description={`${selectedCount === 1 ? "This certificate" : "These certificates"} will be deleted and recipients will lose access to ${selectedCount === 1 ? "its" : "their"} verification page. Deleted certificates still count toward your plan's usage. This can't be undone.`}
+					title={`Delete ${deleteNoun}?`}
+					description={`${deleteCount === 1 ? "This certificate" : "These certificates"} will be deleted.${deleteCount < selectedCount ? ` The other ${selectedCount - deleteCount} selected can't be deleted by you and stay.` : ""} Deleted certificates still count toward your plan's usage. This can't be undone.`}
 					onConfirm={onDelete}
 					trigger={
 						<Button
 							variant="ghost"
 							size="sm"
-							aria-label="Delete"
-							disabled={isDeleting}
+							aria-label={`Delete ${deleteCount}`}
+							title={
+								deleteCount === 0
+									? "You can delete only certificates you created that aren't approved: draft, scheduled, waiting for approval, rejected or expired"
+									: undefined
+							}
+							disabled={isDeleting || deleteCount === 0}
 							className="text-destructive hover:bg-destructive/10 hover:text-destructive"
 						>
 							{isDeleting ? <LoaderCircleIcon className="animate-spin" /> : <Trash2Icon />}{" "}
-							<span className="hidden sm:inline">{isDeleting ? "Deleting…" : "Delete"}</span>
+							<span className="hidden sm:inline">
+								{isDeleting
+									? "Deleting…"
+									: `Delete${deleteCount > 0 && deleteCount < selectedCount ? ` (${deleteCount})` : ""}`}
+							</span>
 						</Button>
 					}
 				/>
 			)}
-			<Separator orientation="vertical" className="mx-1 h-5" />
-			<Button variant="ghost" size="icon-sm" aria-label="Clear selection" onClick={onClear}>
-				<XIcon />
-			</Button>
-		</motion.div>
+		</BulkActionBar>
 	);
 }

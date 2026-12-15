@@ -29,15 +29,18 @@ type FilterBarProps<T> = {
 
 export function FilterBar<T>({ groups, items, active, onActiveChange }: FilterBarProps<T>) {
 	const [openFilterId, setOpenFilterId] = useState<string | null>(null);
+	// a filter picked from the menu but with no values yet; kept here so it shows even when
+	// `active` comes from the URL, which can't hold an empty filter
+	const [draft, setDraft] = useState<ActiveFilter<T> | null>(null);
+	const chips = draft && !active.some((f) => f.id === draft.id) ? [...active, draft] : active;
 
 	function remove(id: string) {
-		onActiveChange(active.filter((f) => f.id !== id));
+		if (draft?.id === id) setDraft(null);
+		if (active.some((f) => f.id === id)) onActiveChange(active.filter((f) => f.id !== id));
 	}
 
 	function handleSelect(id: string, label: string, option: FilterableOption<T>) {
-		if (!active.some((f) => f.id === id)) {
-			onActiveChange([...active, { id, label, option, operator: "is", values: [] }]);
-		}
+		if (!active.some((f) => f.id === id)) setDraft({ id, label, option, operator: "is", values: [] });
 		setOpenFilterId(id);
 	}
 
@@ -49,8 +52,11 @@ export function FilterBar<T>({ groups, items, active, onActiveChange }: FilterBa
 
 	function handleApply(filter: ActiveFilter<T>, applied: AppliedValueFilter) {
 		setOpenFilterId(null);
+		setDraft(null);
 		if (applied.values.length === 0) remove(filter.id);
-		else onActiveChange(active.map((f) => (f.id === filter.id ? { ...f, ...applied } : f)));
+		else if (active.some((f) => f.id === filter.id)) {
+			onActiveChange(active.map((f) => (f.id === filter.id ? { ...f, ...applied } : f)));
+		} else onActiveChange([...active, { ...filter, ...applied }]);
 	}
 
 	return (
@@ -76,7 +82,7 @@ export function FilterBar<T>({ groups, items, active, onActiveChange }: FilterBa
 					))}
 				</DropdownMenuContent>
 			</DropdownMenu>
-			{active.map((filter) => (
+			{chips.map((filter) => (
 				<ValueFilter
 					key={filter.id}
 					label={filter.label}

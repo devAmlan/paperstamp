@@ -1,6 +1,5 @@
-import { GemIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CustomUrlQrDialog } from "@/features/design-editor/components/custom-url-qr-dialog";
 import { VERIFICATION_URL_PLACEHOLDER } from "@/features/design-editor/qr";
 import type { QrSource } from "@/features/design-editor/editor-store";
@@ -44,16 +43,6 @@ function CardHeading({ children }: { children: ReactNode }) {
 		<span className="flex items-center gap-2 font-medium">
 			<PlusIcon className="size-4" />
 			{children}
-			<Tooltip>
-				<TooltipTrigger
-					render={<span />}
-					aria-label="Premium feature"
-					className="ml-auto rounded-full bg-primary/10 p-1 text-primary"
-				>
-					<GemIcon className="size-3.5" />
-				</TooltipTrigger>
-				<TooltipContent>Premium feature</TooltipContent>
-			</Tooltip>
 		</span>
 	);
 }

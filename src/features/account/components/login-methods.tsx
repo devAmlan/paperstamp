@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { LoginProvider } from "@/features/account/current-user";
 import { PasswordDialog } from "@/features/account/components/password-dialog";
@@ -45,7 +46,9 @@ export function LoginMethods(initial: LoginMethodsProps) {
 				const isLastMethod = isConnected && methodCount === 1;
 				return (
 					<div key={id} className="flex flex-col gap-1">
-						<dt className="font-medium">{label}</dt>
+						<dt className="flex items-center gap-2 font-medium">
+							{label} {!isConnected && <Badge variant="secondary">Coming soon</Badge>}
+						</dt>
 						<dd className="flex items-start justify-between gap-6">
 							<span className="text-sm text-muted-foreground">
 								{isLastMethod
@@ -57,7 +60,8 @@ export function LoginMethods(initial: LoginMethodsProps) {
 							<Button
 								variant="link"
 								className="h-auto px-0 normal-case"
-								disabled={isLastMethod}
+								// connecting a provider isn't available yet
+								disabled={!isConnected || isLastMethod}
 								onClick={() => handleToggle(id, label)}
 							>
 								{isConnected ? "Disconnect" : "Connect"}

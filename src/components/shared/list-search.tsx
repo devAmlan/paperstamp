@@ -9,6 +9,8 @@ const DEBOUNCE_MS = 300;
 type ListSearchProps = {
 	/** plural noun for the placeholder, e.g. "designs" */
 	plural: string;
+	/** says what the search matches, e.g. "Search by name, email or certificate ID" */
+	placeholder?: string;
 	/** the applied search (e.g. from the URL) */
 	value: string;
 	/** called with the trimmed text; an empty string clears the search */
@@ -20,7 +22,7 @@ type ListSearchProps = {
  * It keeps focus while results update, and follows `value` when it changes elsewhere (e.g. browser
  * back) without overwriting what the user is typing.
  */
-export function ListSearch({ plural, value, onSearch }: ListSearchProps) {
+export function ListSearch({ plural, placeholder = `Search ${plural}`, value, onSearch }: ListSearchProps) {
 	const [draft, setDraft] = useState(value);
 	const [seenValue, setSeenValue] = useState(value);
 	const [submitted, setSubmitted] = useState(value);
@@ -60,11 +62,11 @@ export function ListSearch({ plural, value, onSearch }: ListSearchProps) {
 		<form role="search" className="flex" onSubmit={handleSubmit}>
 			<Input
 				type="search"
-				placeholder={`Search ${plural}`}
-				aria-label={`Search ${plural}`}
+				placeholder={placeholder}
+				aria-label={placeholder}
 				value={draft}
 				onChange={(event) => handleChange(event.target.value)}
-				className="w-64 rounded-r-none"
+				className="w-64 rounded-r-none md:w-80"
 			/>
 			<Button
 				type="submit"

@@ -1,7 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { RotateCwIcon } from "lucide-react";
 import { useState } from "react";
 import { ConfirmPopover } from "@/components/shared/confirm-popover";
+import { LoadMore } from "@/components/shared/load-more";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,11 +33,9 @@ export function TemplatesPanel({ orientation, hasContent, onApply }: TemplatesPa
 	const [shown, setShown] = useState<Orientation>(orientation);
 	const [category, setCategory] = useState<string>(ALL);
 	const categories = useQuery(galleryCategoriesQueryOptions);
-	const templates = useQuery(galleryTemplatesQueryOptions);
-	const visible =
-		templates.data?.data.filter(
-			(t) => t.orientation === shown && (category === ALL || t.category === category),
-		) ?? [];
+	const templates = useInfiniteQuery(
+		galleryTemplatesQueryOptions({ orientation: shown, category: category === ALL ? undefined : category }),
+	);
 	const tileAspect = shown === "landscape" ? "aspect-[4/3]" : "aspect-[3/4]";
 
 	return (
@@ -72,7 +71,7 @@ export function TemplatesPanel({ orientation, hasContent, onApply }: TemplatesPa
 				</Select>
 			</div>
 			<div className="min-h-0 flex-1 overflow-y-auto">
-				{templates.isError ? (
+				{templates.isLoadingError ? (
 					<div role="alert" className="flex flex-col items-center gap-3 p-6 text-center text-sm text-muted-foreground">
 						Couldn't load templates.
 						<Button variant="outline" size="sm" onClick={() => void templates.refetch()}>
@@ -85,17 +84,18 @@ export function TemplatesPanel({ orientation, hasContent, onApply }: TemplatesPa
 							<Skeleton key={key} className={cn("rounded-lg", tileAspect)} />
 						))}
 					</div>
-				) : visible.length === 0 ? (
+				) : templates.data?.length === 0 ? (
 					<p className="p-6 text-center text-sm text-muted-foreground">No templates match.</p>
 				) : (
 					<ul className="grid grid-cols-2 gap-3 p-3 pt-0">
-						{visible.map((t) => (
+						{templates.data?.map((t) => (
 							<li key={t.id}>
 								<TemplateTile template={t} hasContent={hasContent} aspect={tileAspect} onApply={onApply} />
 							</li>
 						))}
 					</ul>
 				)}
+				<LoadMore query={templates} />
 			</div>
 		</>
 	);

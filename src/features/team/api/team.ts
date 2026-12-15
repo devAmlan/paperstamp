@@ -20,7 +20,7 @@ export const TEAMMATE_ROLES = ["admin", "member", "designer"] as const satisfies
 export const ROLE_DESCRIPTIONS: Record<TeammateRole, string> = {
 	admin: "Manages designs, templates and workspace settings. Their certificates need the owner's approval.",
 	member: "Creates designs and templates and issues certificates, which need the owner's approval. Can't delete.",
-	designer: "View-only for now: sees designs, templates and certificates but can't change them.",
+	designer: "Only creates design templates, and only sees their own.",
 };
 
 const memberSchema = z.object({

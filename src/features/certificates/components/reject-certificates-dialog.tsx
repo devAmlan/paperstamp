@@ -18,12 +18,24 @@ type RejectCertificatesDialogProps = {
 	count: number;
 	trigger: ReactElement;
 	isPending: boolean;
+	/** how many of them are already issued: rejecting takes those offline */
+	issuedCount?: number;
 	/** resolves when the rejection is saved, so the dialog can close */
 	onReject: (reason: string) => Promise<unknown>;
 };
 
+function description(count: number, issuedCount: number): string {
+	const one = count === 1;
+	const fix = `Your team can fix ${one ? "it" : "them"} and send ${one ? "it" : "them"} for approval again.`;
+	if (issuedCount === 0) return `${one ? "It" : "They"} won't be issued. ${fix}`;
+	if (issuedCount === count) {
+		return `${one ? "It's" : "They're"} taken offline: the verification ${one ? "page stops" : "pages stop"} working. ${fix}`;
+	}
+	return `${issuedCount} already issued will be taken offline and their verification pages stop working; the other ${count - issuedCount} won't be issued. ${fix}`;
+}
+
 /** Asks an owner for an optional reason before rejecting certificates. */
-export function RejectCertificatesDialog({ count, trigger, isPending, onReject }: RejectCertificatesDialogProps) {
+export function RejectCertificatesDialog({ count, trigger, isPending, issuedCount = 0, onReject }: RejectCertificatesDialogProps) {
 	const [isOpen, setIsOpen] = useState(false);
 	const [reason, setReason] = useState("");
 	const noun = count === 1 ? "this certificate" : `${count} certificates`;
@@ -44,10 +56,7 @@ export function RejectCertificatesDialog({ count, trigger, isPending, onReject }
 			<DialogContent className="sm:max-w-md">
 				<DialogHeader>
 					<DialogTitle>Reject {noun}?</DialogTitle>
-					<DialogDescription>
-						{count === 1 ? "It" : "They"} won't be issued. Your team can fix {count === 1 ? "it" : "them"} and send{" "}
-						{count === 1 ? "it" : "them"} for approval again.
-					</DialogDescription>
+					<DialogDescription>{description(count, issuedCount)}</DialogDescription>
 				</DialogHeader>
 				<div className="flex flex-col gap-2 px-8 pb-8">
 					<Label htmlFor="reject-reason">Reason (optional)</Label>

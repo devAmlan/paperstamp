@@ -6,6 +6,7 @@ import { DesignPageView } from "@/features/design-editor/components/design-page-
 import { DesignThumbnail } from "@/features/design-editor/components/design-thumbnail";
 import { fromDesignDocument, pagePixels } from "@/features/design-editor/design-document";
 import { resolvePlaceholders, samplePreviewData, usedAttributes } from "@/features/design-editor/preview-data";
+import { useSession } from "@/hooks/use-session";
 import type { GalleryTemplate } from "@/features/design-editor/schemas";
 
 type GalleryTemplateCardProps = { template: GalleryTemplate };
@@ -13,9 +14,10 @@ type GalleryTemplateCardProps = { template: GalleryTemplate };
 /** live thumbnail of a gallery template; Customize opens the editor with it, Preview enlarges it */
 export function GalleryTemplateCard({ template }: GalleryTemplateCardProps) {
 	const document = fromDesignDocument(template.document);
+	const { activeWorkspace } = useSession();
 	// sampled once: some samples (the certificate code) are random
 	const [previewData] = useState(() =>
-		samplePreviewData(usedAttributes(document.elements, document.customAttributes)),
+		samplePreviewData(usedAttributes(document.elements, document.customAttributes), activeWorkspace),
 	);
 
 	return (
@@ -24,6 +26,7 @@ export function GalleryTemplateCard({ template }: GalleryTemplateCardProps) {
 				<DesignThumbnail document={document} className="p-4" />
 				<div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/55 opacity-0 backdrop-blur-[2px] transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [&>*]:w-36">
 					<Button
+						nativeButton={false}
 						render={<Link to="/designs/create" search={{ galleryTemplateId: template.id }} />}
 						aria-label={`Customize ${template.name}`}
 					>
@@ -42,7 +45,7 @@ export function GalleryTemplateCard({ template }: GalleryTemplateCardProps) {
 						}
 					>
 						<DesignPageView
-							elements={resolvePlaceholders(document.elements, previewData)}
+							elements={resolvePlaceholders(document, previewData)}
 							page={pagePixels(document.paper, document.orientation)}
 							className="shadow-md"
 						/>

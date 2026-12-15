@@ -2,12 +2,10 @@ import { renderSVG } from "uqr";
 import type { QrSource } from "@/features/design-editor/editor-store";
 import { svgDataUrl } from "@/features/design-editor/svg";
 
-// ponytail: no verification route yet; point at the real public verify page once it exists
 export const VERIFICATION_URL_PLACEHOLDER = "[certificate.verification_url]";
-const VERIFY_BASE_URL = "https://certora.app/verify/";
 
 export function verificationUrl(certificateUuid: string): string {
-	return `${VERIFY_BASE_URL}${certificateUuid}`;
+	return `${window.location.origin}/verify/${certificateUuid}`;
 }
 
 export const QR_SOURCE_LABEL: Record<QrSource, string> = {

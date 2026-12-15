@@ -30,6 +30,8 @@ export const designSummarySchema = z.object({
 	name: z.string(),
 	kind: designKindSchema,
 	isPrivate: z.boolean(),
+	/** missing if their account was deleted */
+	createdById: z.string().nullish(),
 	thumbnailUrl: z.string().nullable(),
 	page: designPageSchema,
 	usedInTemplateCount: z.number(),

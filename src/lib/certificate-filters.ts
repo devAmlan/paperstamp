@@ -75,26 +75,27 @@ export const CERTIFICATE_FILTERS: FilterGroup<IssuedCertificate>[] = [
 			},
 		],
 	},
-	{
-		label: "Email",
-		options: [
-			{
-				kind: "choice",
-				label: "Status",
-				choices: [
-					{ label: "Sent", matches: (c) => c.status.isEmailed },
-					{ label: "Not sent", matches: (c) => !c.status.isEmailed },
-				],
-			},
-			{
-				kind: "choice",
-				label: "Engagement",
-				// ponytail: no email open tracking yet; a viewed certificate implies the email was opened
-				choices: [
-					{ label: "Opened", matches: (c) => c.status.isEmailed && c.status.isViewed },
-					{ label: "Not opened", matches: (c) => c.status.isEmailed && !c.status.isViewed },
-				],
-			},
-		],
-	},
+	// v2 (email): sending and open tracking come with emails in v2
+	// {
+	// 	label: "Email",
+	// 	options: [
+	// 		{
+	// 			kind: "choice",
+	// 			label: "Status",
+	// 			choices: [
+	// 				{ label: "Sent", matches: (c) => c.status.isEmailed },
+	// 				{ label: "Not sent", matches: (c) => !c.status.isEmailed },
+	// 			],
+	// 		},
+	// 		{
+	// 			kind: "choice",
+	// 			label: "Engagement",
+	// 			// ponytail: no email open tracking yet; a viewed certificate implies the email was opened
+	// 			choices: [
+	// 				{ label: "Opened", matches: (c) => c.status.isEmailed && c.status.isViewed },
+	// 				{ label: "Not opened", matches: (c) => c.status.isEmailed && !c.status.isViewed },
+	// 			],
+	// 		},
+	// 	],
+	// },
 ];

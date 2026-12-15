@@ -21,6 +21,10 @@ export const issuanceColumnSchema = z.object({
 });
 export type IssuanceColumn = z.infer<typeof issuanceColumnSchema>;
 
+export const starterColumnsSchema = z.object({
+	columns: z.array(z.object({ title: z.string(), attribute: z.string(), isRequired: z.boolean() })),
+});
+
 export const issuanceAttributeSchema = z.object({
 	placeholder: z.string(),
 	label: z.string(),
@@ -115,14 +119,27 @@ export const certificateSchema = z.object({
 	expirationDate: dateSchema.nullable(),
 	scheduledAt: z.string().nullable(),
 	review: z.object({ reviewedAt: z.string().nullable(), rejectionReason: z.string().nullable() }),
+	/** who issued it; null for drafts */
+	createdById: z.string().nullable(),
 	verificationUrl: z.string(),
 	createdAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
 	updatedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
 });
 export type Certificate = z.infer<typeof certificateSchema>;
 
+/**
+ * A row of the certificate list: a certificate, or a recipient of an unfinished draft issuance
+ * (`status: "draft"`, `issuanceId` to continue it, no recipient id or issue date yet).
+ */
+export const certificateListItemSchema = certificateSchema.extend({
+	recipient: z.object({ id: z.string().nullable(), name: z.string(), email: z.string() }),
+	issueDate: dateSchema.nullable(),
+	issuanceId: z.string().nullable(),
+});
+export type CertificateListItem = z.infer<typeof certificateListItemSchema>;
+
 export const certificateListSchema = z.object({
-	data: z.array(certificateSchema),
+	data: z.array(certificateListItemSchema),
 	pagination: z.object({ limit: z.number(), offset: z.number(), total: z.number() }),
 });
 
@@ -141,6 +158,20 @@ export const CERTIFICATE_SORT_LABELS: Record<CertificateSort, string> = {
 };
 
 /** `/certificates` URL search params; invalid values are dropped instead of failing the page. */
+const attributeFilterSchema = z
+	.record(z.string().regex(/^\[custom\.[a-z0-9_]+\]$/), z.array(z.string().max(200)).min(1).max(50))
+	.refine((filters) => Object.keys(filters).length > 0);
+
+/** A custom attribute (from designs, e.g. College) and its values across the workspace's certificates. */
+export const certificateAttributeSchema = z.object({
+	placeholder: z.string(),
+	label: z.string(),
+	type: z.enum(["text", "date", "email"]),
+	values: z.array(z.string()),
+});
+export type CertificateAttribute = z.infer<typeof certificateAttributeSchema>;
+export const certificateAttributesSchema = z.object({ data: z.array(certificateAttributeSchema) });
+
 export const certificateListSearchSchema = z.object({
 	page: z.number().int().min(1).optional().catch(undefined),
 	pageSize: z
@@ -156,5 +187,8 @@ export const certificateListSearchSchema = z.object({
 	statusNot: z.array(z.enum(CERTIFICATE_STATUSES)).min(1).optional().catch(undefined),
 	issueDateFrom: z.iso.date().optional().catch(undefined),
 	issueDateTo: z.iso.date().optional().catch(undefined),
+	/** custom attribute placeholder → values, e.g. `{ "[custom.college]": ["SRM University"] }` */
+	attribute: attributeFilterSchema.optional().catch(undefined),
+	attributeNot: attributeFilterSchema.optional().catch(undefined),
 });
 export type CertificateListSearch = z.infer<typeof certificateListSearchSchema>;

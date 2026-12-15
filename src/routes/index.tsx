@@ -1,4 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import App from "@/App";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/")({ component: App });
+/** no home page: always on to sign-in, which sends signed-in users to the dashboard */
+export const Route = createFileRoute("/")({
+	beforeLoad: () => {
+		throw redirect({ to: "/sign-in", replace: true });
+	},
+});

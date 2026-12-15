@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "skeleton-loader": {
+      "commit": "20c3dd8813ce82fc82c2b243094ea239502e029f",
+      "computedHash": "e157079454b89d1b6c83611b7655bf4488f8f6f3935ffc22a38b292a2938a8f4",
+      "skillPath": "skills/skeleton-loader/SKILL.md",
+      "source": "black141312/ada",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

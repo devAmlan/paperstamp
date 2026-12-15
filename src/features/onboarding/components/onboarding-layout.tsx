@@ -1,6 +1,6 @@
-import { AwardIcon } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
+import logo from "@/assets/logo.png";
 import { ONBOARDING_STEPS, type OnboardingStep } from "@/features/onboarding/schemas";
 import { cn } from "@/lib/utils";
 
@@ -24,10 +24,7 @@ export function OnboardingLayout({
 	return (
 		<div className="flex min-h-svh flex-col bg-background px-4 py-8 sm:px-8 lg:py-12">
 			<header className="mx-auto flex w-full max-w-lg items-center justify-between gap-4">
-				<span className="flex items-center gap-2 text-xl font-semibold tracking-tight">
-					<AwardIcon className="size-7" aria-hidden />
-					Certora
-				</span>
+				<img src={logo} alt="Jayaho" className="h-12 w-auto" />
 				{headerAction}
 			</header>
 			<main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-8 py-12">

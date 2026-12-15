@@ -8,7 +8,6 @@ import {
 	ShapesIcon,
 	TypeIcon,
 } from "lucide-react";
-import { useState } from "react";
 import type { Attribute } from "@/features/design-editor/attributes";
 import { AttributesPanel } from "@/features/design-editor/components/attributes-panel";
 import { ElementsPanel } from "@/features/design-editor/components/elements-panel";
@@ -18,7 +17,7 @@ import type { ElementAsset } from "@/features/design-editor/element-catalog";
 import { TemplatesPanel } from "@/features/design-editor/components/templates-panel";
 import { TextPanel } from "@/features/design-editor/components/text-panel";
 import { UploadsPanel } from "@/features/design-editor/components/uploads-panel";
-import type { EditorDocument } from "@/features/design-editor/design-document";
+import { BLANK_EDITOR_DOCUMENT, type EditorDocument } from "@/features/design-editor/design-document";
 import type {
 	EditorAction,
 	EditorElement,
@@ -27,9 +26,13 @@ import type {
 	Upload,
 } from "@/features/design-editor/editor-store";
 import { cn } from "@/lib/utils";
+import type { DateFormat } from "@/shared/date-format";
 import type { Orientation } from "@/shared/design-document";
 
-const TOOLS = [
+/** QR codes are hidden for now; designs that already have one still show and edit it */
+const IS_QR_ENABLED = false;
+
+const ALL_TOOLS = [
 	{ id: "templates", label: "Templates", icon: LayoutTemplateIcon },
 	{ id: "uploads", label: "Uploads", icon: ImageIcon },
 	{ id: "elements", label: "Elements", icon: ShapesIcon },
@@ -39,10 +42,14 @@ const TOOLS = [
 	{ id: "layers", label: "Layers", icon: LayersIcon },
 ] as const satisfies readonly { id: string; label: string; icon: LucideIcon }[];
 
-type ToolId = (typeof TOOLS)[number]["id"];
+export type ToolId = (typeof ALL_TOOLS)[number]["id"];
+
+const TOOLS = ALL_TOOLS.filter((t) => IS_QR_ENABLED || t.id !== "qr");
 
 type EditorSidebarProps = {
-	uploads: readonly Upload[];
+	/** the open panel */
+	tool: ToolId;
+	onToolChange: (tool: ToolId) => void;
 	usedUploadIds: ReadonlySet<string>;
 	onUpload: (upload: Upload) => void;
 	onUseUpload: (upload: Upload) => void;
@@ -50,6 +57,7 @@ type EditorSidebarProps = {
 	customAttributes: readonly Attribute[];
 	onUseAttribute: (attribute: Attribute) => void;
 	onCreateAttribute: (attribute: Attribute) => void;
+	dateFormat: DateFormat;
 	elements: readonly EditorElement[];
 	selectedId: string | null;
 	dispatch: (action: EditorAction) => void;
@@ -60,7 +68,8 @@ type EditorSidebarProps = {
 };
 
 export function EditorSidebar({
-	uploads,
+	tool,
+	onToolChange,
 	usedUploadIds,
 	onUpload,
 	onUseUpload,
@@ -68,6 +77,7 @@ export function EditorSidebar({
 	customAttributes,
 	onUseAttribute,
 	onCreateAttribute,
+	dateFormat,
 	elements,
 	selectedId,
 	dispatch,
@@ -76,8 +86,6 @@ export function EditorSidebar({
 	orientation,
 	onApplyTemplate,
 }: EditorSidebarProps) {
-	const [tool, setTool] = useState<ToolId>("templates");
-
 	return (
 		<div className="flex min-h-0 shrink-0 border-r">
 			<nav className="flex w-20 shrink-0 flex-col border-r">
@@ -85,7 +93,7 @@ export function EditorSidebar({
 					<button
 						key={t.id}
 						type="button"
-						onClick={() => setTool(t.id)}
+						onClick={() => onToolChange(t.id)}
 						className={cn(
 							"flex h-18 flex-col items-center justify-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-5",
 							tool === t.id && "bg-primary/10 text-primary",
@@ -100,12 +108,11 @@ export function EditorSidebar({
 				{tool === "templates" ? (
 					<TemplatesPanel
 						orientation={orientation}
-						hasContent={elements.length > 0}
+						hasContent={elements.some((e) => !BLANK_EDITOR_DOCUMENT.elements.includes(e))}
 						onApply={onApplyTemplate}
 					/>
 				) : tool === "uploads" ? (
 					<UploadsPanel
-						uploads={uploads}
 						usedUploadIds={usedUploadIds}
 						onUpload={onUpload}
 						onUse={onUseUpload}
@@ -119,6 +126,8 @@ export function EditorSidebar({
 						customAttributes={customAttributes}
 						onUse={onUseAttribute}
 						onCreate={onCreateAttribute}
+						dateFormat={dateFormat}
+						onDateFormatChange={(next) => dispatch({ type: "setDateFormat", dateFormat: next })}
 					/>
 				) : tool === "qr" ? (
 					<QrCodesPanel onAdd={onAddQr} />

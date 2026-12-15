@@ -86,7 +86,7 @@ export function AddTeammateDialog({ workspaceId }: { workspaceId: string }) {
 
 	const signInUrl = `${window.location.origin}/sign-in`;
 	const shareText = added
-		? `You've been added to our Certora workspace.\nSign in at ${signInUrl}\nEmail: ${added.email}\nPassword: ${added.password}`
+		? `You've been added to our Jayaho workspace.\nSign in at ${signInUrl}\nEmail: ${added.email}\nPassword: ${added.password}`
 		: "";
 
 	async function handleCopy() {

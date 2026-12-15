@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CalendarIcon, MailIcon, TypeIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { DatePicker } from "@/components/shared/date-picker";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -34,7 +34,7 @@ export function CertificateInfoForm({ certificate }: { certificate: IssuedCertif
 		defaultValues: {
 			name: certificate.name,
 			email: certificate.recipientEmail,
-			issueDate: ISO_DATE.format(certificate.createdAt),
+			issueDate: certificate.createdAt ? ISO_DATE.format(certificate.createdAt) : "",
 			expirationDate: certificate.expiresAt ? ISO_DATE.format(certificate.expiresAt) : "",
 		},
 	});

@@ -11,6 +11,7 @@ import {
 } from "@/features/onboarding/schemas";
 import { useSession } from "@/hooks/use-session";
 import { requireSession } from "@/lib/route-guards";
+import { hasPermission } from "@/lib/permissions";
 import { getActiveWorkspace, sessionQueryOptions, type Workspace } from "@/lib/session";
 import { workspaceOnboardingQueryOptions } from "@/lib/workspace";
 
@@ -20,9 +21,8 @@ export const Route = createFileRoute("/onboarding")({
 		await requireSession({ queryClient, currentPath: location.href });
 		const session = await queryClient.ensureQueryData(sessionQueryOptions);
 		const workspace = session ? getActiveWorkspace(session) : undefined;
-		// only owners and admins can change workspace details
-		// onboarding sets up the workspace, so only owners and admins see it
-		if (!workspace || (workspace.role !== "owner" && workspace.role !== "admin")) {
+		// onboarding sets up the workspace, so only people who can edit it see it
+		if (!session || !workspace || !hasPermission(session.permissions, "workspace.edit")) {
 			throw redirect({ to: "/dashboard" });
 		}
 		return { workspaceId: workspace.id };

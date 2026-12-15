@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import {
 	BanIcon,
-	ChevronLeftIcon,
-	ChevronRightIcon,
 	CircleCheckIcon,
+	InfoIcon,
 	LockIcon,
 	PlusIcon,
 	Trash2Icon,
@@ -11,24 +10,20 @@ import {
 	UsersIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIssuanceMutations } from "@/features/certificates/api/issuance-mutations";
-import { ISSUANCE_PAGE_SIZE, issuanceRowsQueryOptions } from "@/features/certificates/api/issuance-queries";
+import { issuanceRowsQueryOptions } from "@/features/certificates/api/issuance-queries";
+import { ListPagination } from "@/components/shared/list-pagination";
+import { Separator } from "@/components/ui/separator";
+import { DEFAULT_PAGE_SIZE, type PageSize } from "@/lib/pagination";
 import type { Issuance, IssuanceColumn, IssuanceRow } from "@/features/certificates/schemas";
 import { isApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
@@ -44,11 +39,49 @@ function showError(error: Error, fallback: string) {
 type ColumnHeadProps = {
 	column: IssuanceColumn;
 	issuance: Issuance;
+	disabled: boolean;
 	onMap: (attribute: string | null) => void;
+	onRename: (title: string) => void;
 	onRemove: () => void;
 };
 
-function ColumnHead({ column, issuance, onMap, onRemove }: ColumnHeadProps) {
+/** The column's title; click to rename, saved on blur or Enter, Escape cancels. */
+function ColumnTitle({ title, disabled, onRename }: { title: string; disabled: boolean; onRename: (title: string) => void }) {
+	const [draft, setDraft] = useState<string | null>(null);
+	if (draft === null) {
+		return (
+			<button
+				type="button"
+				disabled={disabled}
+				onClick={() => setDraft(title)}
+				className="truncate rounded px-1 -mx-1 text-left hover:bg-muted disabled:hover:bg-transparent"
+				title={disabled ? undefined : "Rename column"}
+			>
+				{title}
+			</button>
+		);
+	}
+	return (
+		<Input
+			autoFocus
+			aria-label="Column name"
+			className="h-7 text-sm font-semibold"
+			value={draft}
+			onChange={(e) => setDraft(e.target.value)}
+			onKeyDown={(e) => {
+				if (e.key === "Enter") e.currentTarget.blur();
+				if (e.key === "Escape") setDraft(null);
+			}}
+			onBlur={() => {
+				const next = draft.trim();
+				setDraft(null);
+				if (next && next !== title) onRename(next);
+			}}
+		/>
+	);
+}
+
+function ColumnHead({ column, issuance, disabled, onMap, onRename, onRemove }: ColumnHeadProps) {
 	const labelOf = (placeholder: string) =>
 		issuance.availableAttributes.find((a) => a.placeholder === placeholder)?.label ?? placeholder;
 	// attributes another column already uses can't be picked again
@@ -58,13 +91,13 @@ function ColumnHead({ column, issuance, onMap, onRemove }: ColumnHeadProps) {
 	return (
 		<TableHead className="h-auto min-w-64 px-4 py-4 align-top">
 			<div className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
-				{column.attribute === null ? "Skipped" : column.title}
+				<ColumnTitle title={column.title} disabled={disabled} onRename={onRename} />
 				{column.isRequired ? (
-					<LockIcon className="size-3.5 text-muted-foreground" aria-label="Required" />
+					<LockIcon className="size-3.5 shrink-0 text-muted-foreground" aria-label="Required" />
 				) : column.attribute ? (
-					<CircleCheckIcon className="size-4 text-emerald-500" />
+					<CircleCheckIcon className="size-4 shrink-0 text-emerald-500" />
 				) : (
-					<BanIcon className="size-4 text-muted-foreground" />
+					<InfoIcon className="size-4 shrink-0 text-amber-500" aria-label="Not mapped" />
 				)}
 				{!column.isRequired && (
 					<ConfirmDeleteDialog
@@ -90,13 +123,16 @@ function ColumnHead({ column, issuance, onMap, onRemove }: ColumnHeadProps) {
 				</p>
 			) : (
 				<Select
-					value={column.attribute ?? SKIP}
+					value={column.attribute ?? null}
 					onValueChange={(v) => {
 						if (typeof v === "string") onMap(v === SKIP ? null : v);
 					}}
 				>
-					<SelectTrigger aria-label={`Attribute for ${column.title}`} className="w-full font-normal">
-						<SelectValue>{(v: string) => (v === SKIP ? "Skipped column" : labelOf(v))}</SelectValue>
+					<SelectTrigger
+						aria-label={`Attribute for ${column.title}`}
+						className={cn("w-full font-normal", column.attribute === null && "border-amber-400")}
+					>
+						<SelectValue placeholder="Map an attribute">{(v: string | null) => (v ? labelOf(v) : null)}</SelectValue>
 					</SelectTrigger>
 					<SelectContent>
 						{options.map((a) => (
@@ -174,8 +210,12 @@ type IssuanceTableProps = { issuance: Issuance; workspaceId: string };
 
 /** The recipients of a draft issuance: columns map to attributes; every edit is saved and validated by the server. */
 export function IssuanceTable({ issuance, workspaceId }: IssuanceTableProps) {
-	const [offset, setOffset] = useState(0);
-	const rows = useQuery(issuanceRowsQueryOptions(workspaceId, issuance.id, offset));
+	const [requestedPage, setPage] = useState(1);
+	const [pageSize, setPageSize] = useState<PageSize>(DEFAULT_PAGE_SIZE);
+	// deleting rows can leave the requested page past the end
+	const page = Math.min(requestedPage, Math.max(1, Math.ceil(issuance.rowCount / pageSize)));
+	const offset = (page - 1) * pageSize;
+	const rows = useQuery(issuanceRowsQueryOptions(workspaceId, issuance.id, { limit: pageSize, offset }));
 	const m = useIssuanceMutations(workspaceId, issuance.id);
 	const isDraft = issuance.status === "draft";
 	const unmapped = issuance.availableAttributes.filter(
@@ -183,20 +223,21 @@ export function IssuanceTable({ issuance, workspaceId }: IssuanceTableProps) {
 	);
 	// required attributes no column is mapped to: every row fails until one is
 	const missingRequired = unmapped.filter((a) => a.isRequired);
+	const unmappedColumns = issuance.columns.filter((c) => c.attribute === null).length;
 	const total = rows.data?.pagination.total ?? issuance.rowCount;
 	const invalid = issuance.rowCount - issuance.validRowCount;
 
 	function addRecipient() {
 		m.addRows.mutate([{ values: {} }], {
 			// jump to the page holding the new (last) row
-			onSuccess: () => setOffset(Math.floor(issuance.rowCount / ISSUANCE_PAGE_SIZE) * ISSUANCE_PAGE_SIZE),
+			onSuccess: () => setPage(Math.floor(issuance.rowCount / pageSize) + 1),
 			onError: (e) => showError(e, "Couldn't add a recipient."),
 		});
 	}
 
-	function addColumn(attribute: { placeholder: string; label: string } | null) {
+	function addColumn() {
 		m.addColumn.mutate(
-			{ title: attribute?.label ?? `Column ${issuance.columns.length + 1}`, attribute: attribute?.placeholder ?? null },
+			{ title: `Column ${issuance.columns.length + 1}`, attribute: null },
 			{ onError: (e) => showError(e, "Couldn't add the column.") },
 		);
 	}
@@ -214,7 +255,22 @@ export function IssuanceTable({ issuance, workspaceId }: IssuanceTableProps) {
 						</span>
 					)}
 				</span>
-				<div className="ml-auto flex gap-2">
+				<div className="ml-auto flex flex-wrap items-center gap-2">
+					{total > 0 && (
+						<>
+							<ListPagination
+								page={page}
+								pageSize={pageSize}
+								total={total}
+								onPageChange={setPage}
+								onPageSizeChange={(size) => {
+									setPageSize(size);
+									setPage(1);
+								}}
+							/>
+							<Separator orientation="vertical" className="mx-1 h-6" />
+						</>
+					)}
 					<Button
 						variant="outline"
 						className="text-primary"
@@ -223,32 +279,29 @@ export function IssuanceTable({ issuance, workspaceId }: IssuanceTableProps) {
 					>
 						<PlusIcon /> Add Recipient
 					</Button>
-					<DropdownMenu>
-						<DropdownMenuTrigger render={<Button variant="outline" disabled={!isDraft} />}>
-							<PlusIcon /> Add Attribute
-						</DropdownMenuTrigger>
-						<DropdownMenuContent align="end" className="w-auto min-w-56">
-							{unmapped.map((a) => (
-								<DropdownMenuItem key={a.placeholder} onClick={() => addColumn(a)}>
-									{a.label}
-									<span className="ml-auto pl-4 text-xs text-muted-foreground">{a.placeholder}</span>
-								</DropdownMenuItem>
-							))}
-							{unmapped.length > 0 && <DropdownMenuSeparator />}
-							<DropdownMenuItem onClick={() => addColumn(null)}>Empty column (map it later)</DropdownMenuItem>
-						</DropdownMenuContent>
-					</DropdownMenu>
+					<Button variant="outline" onClick={addColumn} disabled={!isDraft || m.addColumn.isPending}>
+						<PlusIcon /> Add Attribute
+					</Button>
 				</div>
 			</div>
 			<div className="flex flex-col gap-4 p-6">
+				{unmappedColumns > 0 && (
+					<p
+						role="status"
+						className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+					>
+						<InfoIcon className="size-4 shrink-0" />
+						Map your columns to the right attributes or skip them. Unmapped columns are marked with the info icon.
+					</p>
+				)}
 				{missingRequired.length > 0 && (
 					<p
 						role="status"
 						className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
 					>
 						<TriangleAlertIcon className="size-4 shrink-0" />
-						Map a column to {missingRequired.map((a) => a.label).join(", ")} using the dropdown under its title, or add
-						it with Add Attribute.
+						Map a column to {missingRequired.map((a) => a.label).join(", ")} using the dropdown under its title, or add a column
+						for it with Add Attribute.
 					</p>
 				)}
 				<Card className="gap-0 overflow-hidden py-0">
@@ -260,6 +313,13 @@ export function IssuanceTable({ issuance, workspaceId }: IssuanceTableProps) {
 										key={c.id}
 										column={c}
 										issuance={issuance}
+										disabled={!isDraft}
+										onRename={(title) =>
+											m.updateColumn.mutate(
+												{ columnId: c.id, title },
+												{ onError: (e) => showError(e, "Couldn't rename the column.") },
+											)
+										}
 										onMap={(attribute) =>
 											m.updateColumn.mutate(
 												{ columnId: c.id, attribute },
@@ -351,29 +411,6 @@ export function IssuanceTable({ issuance, workspaceId }: IssuanceTableProps) {
 						</div>
 					)}
 				</Card>
-				{total > ISSUANCE_PAGE_SIZE && (
-					<div className="flex items-center justify-end gap-2 text-sm text-muted-foreground">
-						{offset + 1}–{Math.min(offset + ISSUANCE_PAGE_SIZE, total)} of {total}
-						<Button
-							variant="ghost"
-							size="icon-sm"
-							aria-label="Previous page"
-							disabled={offset === 0}
-							onClick={() => setOffset(Math.max(0, offset - ISSUANCE_PAGE_SIZE))}
-						>
-							<ChevronLeftIcon />
-						</Button>
-						<Button
-							variant="ghost"
-							size="icon-sm"
-							aria-label="Next page"
-							disabled={offset + ISSUANCE_PAGE_SIZE >= total}
-							onClick={() => setOffset(offset + ISSUANCE_PAGE_SIZE)}
-						>
-							<ChevronRightIcon />
-						</Button>
-					</div>
-				)}
 			</div>
 		</div>
 	);

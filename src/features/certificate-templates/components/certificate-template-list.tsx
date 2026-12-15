@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CopyIcon, FilePenLineIcon, IdCardIcon, PencilIcon, PlusIcon } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { ItemMenu } from "@/components/shared/item-menu";
 import { ResourceList } from "@/components/shared/resource-list";
+import { ThumbnailFallback } from "@/components/shared/thumbnail-fallback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -15,6 +16,7 @@ import {
 } from "@/features/certificate-templates/api/template-queries";
 import { ATTACHABLE_DESIGNS_PARAMS } from "@/features/certificate-templates/attachable-designs";
 import { IssueCertificatesDialog } from "@/features/certificate-templates/components/issue-certificates-dialog";
+import { TemplatesEmptyState } from "@/features/certificate-templates/components/templates-empty-state";
 import { TemplatesErrorState } from "@/features/certificate-templates/components/templates-error-state";
 import {
 	resolveTemplateListSearch,
@@ -30,7 +32,8 @@ import {
 	type TemplateListSearch,
 	type TemplateOption,
 } from "@/features/certificate-templates/schemas";
-import { designListQueryOptions } from "@/features/designs";
+import { DesignCardThumbnail, designListQueryOptions } from "@/features/designs";
+import { useCan } from "@/hooks/use-can";
 import { useSession } from "@/hooks/use-session";
 import { isApiError } from "@/lib/api-client";
 
@@ -84,24 +87,13 @@ export function CertificateTemplateList({ search, onSearchChange }: CertificateT
 	const copy = useCopyTemplate(activeWorkspace.id);
 	const deleteTemplate = useDeleteTemplate(activeWorkspace.id);
 	// UI hint only: the server enforces who may delete (owners and admins)
-	const canDelete = activeWorkspace.role === "owner" || activeWorkspace.role === "admin";
+	const canDelete = useCan()("certificateTemplate.delete");
 
-	if (templates.isPending) {
-		return (
-			<div className="flex flex-col gap-6 p-6" aria-busy>
-				<Skeleton className="h-10 w-80" />
-				<div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-					<Skeleton className="h-60 rounded-2xl" />
-					<Skeleton className="h-60 rounded-2xl" />
-				</div>
-			</div>
-		);
-	}
 	if (templates.isError) {
 		return <TemplatesErrorState error={templates.error} onRetry={() => void templates.refetch()} />;
 	}
 
-	const items = templates.data.data;
+	const items = templates.data?.data ?? [];
 	const designChoices = designs.data?.data.map((d) => ({ id: d.id, name: d.name })) ?? [];
 
 	// any change other than paging goes back to the first page
@@ -158,8 +150,11 @@ export function CertificateTemplateList({ search, onSearchChange }: CertificateT
 			noun="certificate template"
 			filters={templateFilters(designChoices)}
 			items={items}
+			emptyState={<TemplatesEmptyState />}
 			remote={{
-				total: templates.data.pagination.total,
+				total: templates.data?.pagination.total ?? 0,
+				// the cards show option labels, so wait for those too
+				isPending: templates.isPending || options.isPending,
 				isFetching: templates.isPlaceholderData,
 				activeFilters: templateFiltersFromSearch(search, designChoices),
 				onActiveFiltersChange: (filters) =>
@@ -187,6 +182,15 @@ export function CertificateTemplateList({ search, onSearchChange }: CertificateT
 				{ header: "Designs", cell: (t) => t.designs.map((d) => d.name).join(", ") },
 				{ header: "Type", cell: (t) => (t.type ? labelOf(options.data?.types, t.type) : "—") },
 			]}
+			detailsSkeleton={
+				<>
+					<Skeleton className="my-0.5 h-4 w-3/5" />
+					<div className="flex gap-2">
+						<Skeleton className="h-5 w-16 rounded-4xl" />
+						<Skeleton className="h-5 w-20 rounded-4xl" />
+					</div>
+				</>
+			}
 			renderDetails={(t) => {
 				const badges = details(t);
 				return (
@@ -214,6 +218,14 @@ export function CertificateTemplateList({ search, onSearchChange }: CertificateT
 							</Button>
 						)}
 					</>
+				);
+			}}
+			renderThumbnail={(t) => {
+				const [designId] = t.designIds;
+				return designId ? (
+					<DesignCardThumbnail workspaceId={activeWorkspace.id} designId={designId} />
+				) : (
+					<ThumbnailFallback />
 				);
 			}}
 			renderNameLink={(t, name) => (

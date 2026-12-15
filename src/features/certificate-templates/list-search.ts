@@ -1,10 +1,9 @@
 import { CREATED_FILTER_OPTION, CREATED_RANGES, createdRangeParams, widestRange } from "@/lib/created-range";
 import type { ActiveFilter, FilterGroup, RemoteFilterOption } from "@/lib/filters";
 import { filterId, filterLabel } from "@/lib/filters";
-import { isPageSize, type PageSize } from "@/lib/pagination";
+import { DEFAULT_PAGE_SIZE, isPageSize, type PageSize } from "@/lib/pagination";
 import type { CertificateTemplate, TemplateListSearch, TemplateSort } from "./schemas";
 
-const DEFAULT_PAGE_SIZE: PageSize = 100;
 const DEFAULT_SORT: TemplateSort = "-createdAt";
 const DESIGN_FILTER_LABEL = "Design Template";
 

@@ -10,12 +10,11 @@ import {
 	FileTextIcon,
 	InfoIcon,
 	LoaderCircleIcon,
-	MailIcon,
 	SendIcon,
 	Trash2Icon,
 } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { CertificateImage } from "@/components/shared/certificate-image";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { LoadingButton } from "@/components/shared/loading-button";
@@ -27,11 +26,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
 	type ReviewAction,
 	useDeleteCertificates,
-	useReviewCertificates,
 } from "@/features/certificates/api/certificate-mutations";
-import { certificateFilePath } from "@/features/certificates/api/certificate-queries";
+import { certificateFilePath, certificatePreviewPath } from "@/features/certificates/api/certificate-queries";
+import { useCanDeleteCertificate } from "@/features/certificates/hooks/use-can-delete-certificate";
+import { ApproveCertificatesDialog } from "@/features/certificates/components/approve-certificates-dialog";
+import { CertificateEngagement } from "@/features/certificates/components/certificate-engagement";
+import { CertificateHistory } from "@/features/certificates/components/certificate-history";
 import { CertificateInfoForm } from "@/features/certificates/components/certificate-info-form";
 import { RejectCertificatesDialog } from "@/features/certificates/components/reject-certificates-dialog";
+import { useReviewWithUndo } from "@/features/certificates/hooks/use-review-with-undo";
+import { useCan } from "@/hooks/use-can";
 import { useSession } from "@/hooks/use-session";
 import { apiDownload, apiUrl, isApiError } from "@/lib/api-client";
 import type { IssuedCertificate } from "@/lib/certificate-types";
@@ -46,29 +50,19 @@ type CertificateDetailProps = {
 
 export function CertificateDetail({ certificate, code, version }: CertificateDetailProps) {
 	const { activeWorkspace } = useSession();
+	const can = useCan();
+	const canExport = can("certificate.export");
 	const navigate = useNavigate();
-	const canDelete = activeWorkspace.role === "owner" || activeWorkspace.role === "admin";
+	const canDelete = useCanDeleteCertificate()(certificate);
 	const deleteCertificates = useDeleteCertificates(activeWorkspace.id);
 	const [downloading, setDownloading] = useState<"pdf" | "png" | null>(null);
-	const canApprove = activeWorkspace.role === "owner";
-	const review = useReviewCertificates(activeWorkspace.id);
+	const canApprove = can("certificate.approve");
+	const { review, reviewWithUndo } = useReviewWithUndo(activeWorkspace.id);
 	const state = certificate.status.state;
 	const isPublic = state === "issued" || state === "expired";
 
-	async function handleReview(action: ReviewAction, reason?: string) {
-		try {
-			await review.mutateAsync({ action, ids: [certificate.id], reason });
-			toast.success(
-				action === "approve"
-					? "Certificate approved and issued"
-					: action === "reject"
-						? "Certificate rejected"
-						: "Sent for approval",
-			);
-		} catch (e) {
-			toast.error(isApiError(e) ? e.message : "Couldn't update the certificate. Please try again.");
-			throw e;
-		}
+	function handleReview(action: ReviewAction, reason?: string): Promise<void> {
+		return reviewWithUndo(action, [certificate], reason);
 	}
 
 	function handleDelete() {
@@ -102,7 +96,6 @@ export function CertificateDetail({ certificate, code, version }: CertificateDet
 				</Button>
 				<Separator orientation="vertical" className="h-4" />
 				<h1 className="min-w-0 shrink-0 truncate font-medium font-sans text-base">{certificate.name}</h1>
-				{/* ponytail: Resend Email is inert until emails are sent */}
 				<div className="ml-auto flex items-center gap-2">
 					{canDelete && (
 						<ConfirmDeleteDialog
@@ -137,49 +130,56 @@ export function CertificateDetail({ certificate, code, version }: CertificateDet
 							<EyeIcon /> <span className="hidden xl:inline">Recipient View</span>
 						</Button>
 					)}
-					<DropdownMenu>
-						<DropdownMenuTrigger
-							render={<Button variant="outline" size="sm" aria-label="Export" disabled={downloading !== null} />}
-						>
-							{downloading ? <LoaderCircleIcon className="animate-spin" /> : <DownloadIcon />}{" "}
-							<span className="hidden xl:inline">Export</span>
-						</DropdownMenuTrigger>
-						<DropdownMenuContent align="end" className="w-auto min-w-44">
-							<DropdownMenuItem onClick={() => void handleDownload("pdf")}>
-								<FileTextIcon /> PDF
-							</DropdownMenuItem>
-							<DropdownMenuItem onClick={() => void handleDownload("png")}>
-								<FileImageIcon /> PNG image (300 dpi)
-							</DropdownMenuItem>
-						</DropdownMenuContent>
-					</DropdownMenu>
+					{canExport && (
+						<DropdownMenu>
+							<DropdownMenuTrigger
+								render={<Button variant="outline" size="sm" aria-label="Export" disabled={downloading !== null} />}
+							>
+								{downloading ? <LoaderCircleIcon className="animate-spin" /> : <DownloadIcon />}{" "}
+								<span className="hidden xl:inline">Export</span>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="end" className="w-auto min-w-44">
+								<DropdownMenuItem onClick={() => void handleDownload("pdf")}>
+									<FileTextIcon /> PDF
+								</DropdownMenuItem>
+								<DropdownMenuItem onClick={() => void handleDownload("png")}>
+									<FileImageIcon /> PNG image (300 dpi)
+								</DropdownMenuItem>
+							</DropdownMenuContent>
+						</DropdownMenu>
+					)}
+					{/* v2 (email): Resend Email
 					<Button variant="outline" size="sm" aria-label="Resend Email">
 						<MailIcon /> <span className="hidden xl:inline">Resend Email</span>
 					</Button>
-					{state === "pending_approval" && canApprove && (
-						<>
-							<RejectCertificatesDialog
-								count={1}
-								isPending={review.isPending && review.variables.action === "reject"}
-								onReject={(reason) => handleReview("reject", reason)}
-								trigger={
-									<Button variant="outline" size="sm" aria-label="Reject" disabled={review.isPending}>
-										<BanIcon /> <span className="hidden xl:inline">Reject</span>
-									</Button>
-								}
-							/>
-							<LoadingButton
-								size="sm"
-								isLoading={review.isPending && review.variables.action === "approve"}
-								loadingText="Approving…"
-								disabled={review.isPending}
-								onClick={() => void handleReview("approve").catch(() => undefined)}
-							>
-								<CheckIcon /> Approve
-							</LoadingButton>
-						</>
+					*/}
+					{canApprove && (state === "pending_approval" || state === "issued") && (
+						<RejectCertificatesDialog
+							count={1}
+							issuedCount={state === "issued" ? 1 : 0}
+							isPending={review.isPending && review.variables.action === "reject"}
+							onReject={(reason) => handleReview("reject", reason)}
+							trigger={
+								<Button variant="outline" size="sm" aria-label="Reject" disabled={review.isPending}>
+									<BanIcon /> <span className="hidden xl:inline">Reject</span>
+								</Button>
+							}
+						/>
 					)}
-					{state === "rejected" && (
+					{canApprove && (state === "pending_approval" || state === "rejected") && (
+						<ApproveCertificatesDialog
+							count={1}
+							isPending={review.isPending && review.variables.action === "approve"}
+							onApprove={() => handleReview("approve")}
+							trigger={
+								<Button size="sm" disabled={review.isPending}>
+									<CheckIcon /> Approve
+								</Button>
+							}
+						/>
+					)}
+					{/* owners approve rejected certificates directly instead */}
+					{state === "rejected" && !canApprove && (
 						<LoadingButton
 							size="sm"
 							isLoading={review.isPending}
@@ -224,13 +224,15 @@ export function CertificateDetail({ certificate, code, version }: CertificateDet
 							<BanIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
 							<span>
 								Rejected by the owner{certificate.status.rejectionReason ? `: “${certificate.status.rejectionReason}”` : "."}{" "}
-								Fix it and send it for approval again.
+								{canApprove
+									? "Approve it to issue it after all."
+									: "Fix it and send it for approval again."}
 							</span>
 						</p>
 					)}
 					<CertificateImage
 						key={version}
-						src={`${apiUrl(certificateFilePath(certificate.id, "png", 150))}&v=${version}`}
+						src={`${apiUrl(certificatePreviewPath(certificate.id))}?v=${version}`}
 						alt={`Certificate for ${certificate.name}`}
 						className="mx-auto w-full max-w-4xl"
 					/>
@@ -244,12 +246,11 @@ export function CertificateDetail({ certificate, code, version }: CertificateDet
 					<TabsContent value="info">
 						<CertificateInfoForm certificate={certificate} />
 					</TabsContent>
-					{/* ponytail: history and engagement have no spec yet */}
-					<TabsContent value="history" className="p-6 text-muted-foreground text-sm">
-						Certificate history coming soon.
+					<TabsContent value="history" className="p-6">
+						<CertificateHistory certificateId={certificate.id} />
 					</TabsContent>
-					<TabsContent value="engagement" className="p-6 text-muted-foreground text-sm">
-						Engagement tracking coming soon.
+					<TabsContent value="engagement" className="p-6">
+						<CertificateEngagement certificateId={certificate.id} />
 					</TabsContent>
 				</Tabs>
 			</div>

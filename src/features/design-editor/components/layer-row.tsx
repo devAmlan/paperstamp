@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { QrCodeImage } from "@/features/design-editor/components/qr-code-image";
 import { type EditorAction, type EditorElement, elementName } from "@/features/design-editor/editor-store";
 import { textClassName } from "@/features/design-editor/element-style";
+import { fontFamilyCss } from "@/features/design-editor/fonts";
 import { cn } from "@/lib/utils";
 
 /** largest font size a text thumbnail uses, in px */
@@ -67,6 +68,7 @@ export function LayerRow({ element, isSelected, dispatch }: LayerRowProps) {
 						className={cn(textClassName(element), "truncate whitespace-nowrap")}
 						// dynamic: the layer's own typography, capped to fit the row
 						style={{
+							fontFamily: fontFamilyCss(element.fontFamily),
 							fontSize: Math.min(element.fontSize, MAX_PREVIEW_FONT),
 							fontWeight: element.fontWeight,
 							color: element.color,

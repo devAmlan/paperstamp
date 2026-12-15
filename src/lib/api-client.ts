@@ -95,13 +95,15 @@ export async function apiFetch<T>(
 	path: string,
 	{ method = "GET", body, headers, schema }: Partial<ApiRequest<T>> = {},
 ): Promise<T | undefined> {
+	// a FormData body (file uploads) goes as multipart; the browser sets its boundary header
+	const isForm = body instanceof FormData;
 	let res: Response;
 	try {
 		res = await fetch(`${API_URL}${path}`, {
 			method,
 			credentials: "include",
-			headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...headers },
-			body: body === undefined ? undefined : JSON.stringify(body),
+			headers: { ...(body === undefined || isForm ? {} : { "Content-Type": "application/json" }), ...headers },
+			body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
 		});
 	} catch {
 		// fetch only rejects on network failure (server down, offline, CORS)

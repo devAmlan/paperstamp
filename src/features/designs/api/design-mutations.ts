@@ -16,11 +16,12 @@ function useSyncDesignCache(workspaceId: string) {
 	};
 }
 
+/** Creates a design as a draft: private until it's published (made public). */
 export function useCreateDesign(workspaceId: string) {
 	const syncCache = useSyncDesignCache(workspaceId);
 	return useMutation({
 		mutationFn: (values: CreateDesignValues) =>
-			apiFetch("/v1/designs", { method: "POST", body: values, schema: designSchema }),
+			apiFetch("/v1/designs", { method: "POST", body: { ...values, isPrivate: true }, schema: designSchema }),
 		onSuccess: syncCache,
 	});
 }
@@ -38,7 +39,7 @@ export function useUpdateDesign(workspaceId: string, id: string) {
 	});
 }
 
-/** Makes a design private (creator and workspace owners/admins only) or public. */
+/** Publishes a design (public) or turns it back into a draft (private: only its creator sees it, and only they can do this). */
 export function useSetDesignPrivacy(workspaceId: string) {
 	const syncCache = useSyncDesignCache(workspaceId);
 	return useMutation({
@@ -52,7 +53,7 @@ export function useSetDesignPrivacy(workspaceId: string) {
 	});
 }
 
-/** Copies a design; the copy belongs to the caller and is named "Copy of …" unless `name` is given. */
+/** Copies a design; the copy is a draft, belongs to the caller and is named "Copy of …" unless `name` is given. */
 export function useDuplicateDesign(workspaceId: string) {
 	const syncCache = useSyncDesignCache(workspaceId);
 	return useMutation({
@@ -66,7 +67,7 @@ export function useDuplicateDesign(workspaceId: string) {
 	});
 }
 
-/** Deletes (archives) a design. Owners and admins only; the server answers 403 otherwise. */
+/** Deletes (archives) a design: your own, or anyone's for the owner; the server answers 403 otherwise. */
 export function useDeleteDesign(workspaceId: string) {
 	const queryClient = useQueryClient();
 	return useMutation({

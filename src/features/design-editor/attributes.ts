@@ -1,3 +1,10 @@
+import { CalendarIcon, type LucideIcon, MailIcon, TypeIcon } from "lucide-react";
+import type { Workspace } from "@/lib/session";
+import { RECIPIENT_NAME } from "@/shared/design-document";
+
+/** the workspace issuing the certificates */
+export type Issuer = Pick<Workspace, "name" | "supportEmail">;
+
 /** a dynamic value a design can show; the placeholder is the text written on the canvas */
 export type Attribute = {
 	placeholder: string;
@@ -9,14 +16,20 @@ export type Attribute = {
 	/** "certificate" values differ per issued certificate; "fixed" ones come from settings */
 	scope: "certificate" | "fixed";
 	/** value used in the preview */
-	sample: () => string;
+	sample: (issuer: Issuer) => string;
+};
+
+export const ATTRIBUTE_TYPE_ICON: Record<Attribute["type"], LucideIcon> = {
+	text: TypeIcon,
+	date: CalendarIcon,
+	email: MailIcon,
 };
 
 export const ATTRIBUTE_GROUPS = ["Recipient", "Certificate", "Issuer", "Certificate Template", "Custom"] as const;
 export type AttributeGroup = (typeof ATTRIBUTE_GROUPS)[number];
 
 const DATE_INFO =
-	"You can customize how the date appears on generated certificates by choosing a desirable format for this attribute in the Settings.";
+	"Printed in the date format chosen at the top of the Attributes panel.";
 
 const CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const CODE_LENGTH = 16;
@@ -37,10 +50,10 @@ function inOneYear(): Date {
 	return date;
 }
 
-// ponytail: "fixed" samples stand in for organisation settings and the attached certificate template
+// a design isn't tied to one certificate template, so those values stay samples
 export const BUILT_IN_ATTRIBUTES: readonly Attribute[] = [
 	{
-		placeholder: "[recipient.name]",
+		placeholder: RECIPIENT_NAME,
 		label: "Recipient Name",
 		group: "Recipient",
 		type: "text",
@@ -80,7 +93,7 @@ export const BUILT_IN_ATTRIBUTES: readonly Attribute[] = [
 		group: "Issuer",
 		type: "text",
 		scope: "fixed",
-		sample: () => "test org",
+		sample: (issuer) => issuer.name,
 	},
 	{
 		placeholder: "[issuer.support_email]",
@@ -88,7 +101,7 @@ export const BUILT_IN_ATTRIBUTES: readonly Attribute[] = [
 		group: "Issuer",
 		type: "email",
 		scope: "fixed",
-		sample: () => "support@example.com",
+		sample: (issuer) => issuer.supportEmail ?? "",
 	},
 	{
 		placeholder: "[certificate_template.name]",
@@ -96,7 +109,7 @@ export const BUILT_IN_ATTRIBUTES: readonly Attribute[] = [
 		group: "Certificate Template",
 		type: "text",
 		scope: "fixed",
-		sample: () => "The AI Notes",
+		sample: () => "Sample Course",
 	},
 	{
 		placeholder: "[certificate_template.description]",
@@ -104,12 +117,28 @@ export const BUILT_IN_ATTRIBUTES: readonly Attribute[] = [
 		group: "Certificate Template",
 		type: "text",
 		scope: "fixed",
-		sample: () => "A hands-on programme on taking better notes with AI.",
+		sample: () => "A short description of the course.",
 	},
 ];
 
+/** preview value of a custom attribute */
+export function customSample(type: Attribute["type"], label: string): string {
+	switch (type) {
+		case "text":
+			return label;
+		case "date":
+			return isoDate(new Date());
+		case "email":
+			return "name@example.com";
+		default: {
+			const unreachable: never = type;
+			return unreachable;
+		}
+	}
+}
+
 /** "Course Level" → "[custom.course_level]" */
-export function customAttribute(label: string): Attribute {
+export function customAttribute(label: string, type: Attribute["type"]): Attribute {
 	const key = label
 		.trim()
 		.toLowerCase()
@@ -119,8 +148,8 @@ export function customAttribute(label: string): Attribute {
 		placeholder: `[custom.${key}]`,
 		label: label.trim(),
 		group: "Custom",
-		type: "text",
+		type,
 		scope: "certificate",
-		sample: () => label.trim(),
+		sample: () => customSample(type, label.trim()),
 	};
 }

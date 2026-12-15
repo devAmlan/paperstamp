@@ -1,20 +1,25 @@
-import type { Attribute } from "@/features/design-editor/attributes";
+import { type Attribute, customSample } from "@/features/design-editor/attributes";
 import type { PaperSize } from "@/features/design-editor/components/editor-canvas";
-import type { EditorElement, PageSize } from "@/features/design-editor/editor-store";
-import { ELEMENT_CATEGORIES, elementAsUpload } from "@/features/design-editor/element-catalog";
+import { type EditorElement, type PageSize, placeText } from "@/features/design-editor/editor-store";
+import { artworkUrl, ELEMENT_CATEGORIES, elementAsUpload, PAGE_COLOR } from "@/features/design-editor/element-catalog";
 import { svgDataUrl, svgDocument } from "@/features/design-editor/svg";
+import { attributeText } from "@/features/design-editor/text-presets";
+import { assetFileUrl } from "@/features/design-editor/api/asset-queries";
 import { builtinAssetUrl } from "@/lib/assets";
-import type {
-	DesignCustomAttribute,
-	DesignDocument,
-	DesignElement,
-	Orientation,
+import { type DateFormat, DEFAULT_DATE_FORMAT } from "@/shared/date-format";
+import {
+	type DesignCustomAttribute,
+	type DesignDocument,
+	type DesignElement,
+	type Orientation,
+	RECIPIENT_NAME,
 } from "@/shared/design-document";
 
 /** everything the editor needs to open a design, and what it saves */
 export type EditorDocument = {
 	paper: PaperSize;
 	orientation: Orientation;
+	dateFormat: DateFormat;
 	elements: readonly EditorElement[];
 	customAttributes: readonly Attribute[];
 };
@@ -31,11 +36,17 @@ export function pagePixels(paper: PaperSize, orientation: Orientation): PageSize
 	return orientation === "landscape" ? landscape : { width: landscape.height, height: landscape.width };
 }
 
-/** "Start blank": an empty A4 landscape page */
+/** "Start blank": an A4 landscape page with just the recipient's name, which every design needs */
 export const BLANK_EDITOR_DOCUMENT: EditorDocument = {
 	paper: "a4",
 	orientation: "landscape",
-	elements: [],
+	dateFormat: DEFAULT_DATE_FORMAT,
+	elements: [
+		placeText(
+			{ ...attributeText(RECIPIENT_NAME), width: 640, fontSize: 48, fontFamily: "script" },
+			pagePixels("a4", "landscape"),
+		),
+	],
 	customAttributes: [],
 };
 
@@ -74,27 +85,22 @@ function editorAssetId(assetId: string): string {
 }
 
 function resolveImageSource(assetId: string): string | undefined {
+	// images uploaded to the workspace (`asset:<uuid>`)
+	const uploaded = assetFileUrl(assetId);
+	if (uploaded) return uploaded;
 	const id = editorAssetId(LEGACY_ASSET_IDS.get(assetId) ?? assetId);
 	// catalog artwork draws from the bundled copy (identical to the uploaded one)
 	return CATALOG_IMAGE_SOURCES.get(id) ?? builtinAssetUrl(id);
 }
 
 // artwork colours are design data, not theme tokens
-const MISSING_IMAGE_SRC = svgDataUrl(
+export const MISSING_IMAGE_SRC = svgDataUrl(
 	svgDocument(
 		200,
 		120,
 		`<rect width="200" height="120" fill="#f4f4f5" stroke="#a1a1aa" stroke-width="2" stroke-dasharray="6 4"/><text x="100" y="64" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#71717a">Image unavailable</text>`,
 	),
 );
-
-/**
- * True when the design contains images uploaded in this browser session. Until uploads are
- * stored on the server they can't be loaded again after a reload.
- */
-export function hasSessionUploads(elements: readonly EditorElement[]): boolean {
-	return elements.some((e) => e.kind === "image" && resolveImageSource(e.uploadId) === undefined);
-}
 
 function toDocumentElement(element: EditorElement): DesignElement {
 	const base = {
@@ -104,6 +110,7 @@ function toDocumentElement(element: EditorElement): DesignElement {
 		width: element.width,
 		rotation: element.rotation,
 		isLocked: element.isLocked ?? false,
+		groupId: element.groupId,
 	};
 	switch (element.kind) {
 		case "image":
@@ -113,6 +120,8 @@ function toDocumentElement(element: EditorElement): DesignElement {
 				assetId: documentAssetId(element.uploadId),
 				name: element.name,
 				height: element.height,
+				colors: element.colors,
+				fit: element.fit,
 			};
 		case "text":
 			return {
@@ -124,7 +133,10 @@ function toDocumentElement(element: EditorElement): DesignElement {
 				fontFamily: element.fontFamily,
 				isUppercase: element.isUppercase,
 				isItalic: element.isItalic,
+				isUnderlined: element.isUnderlined,
 				letterSpacing: element.letterSpacing,
+				lineHeight: element.lineHeight,
+				textAlign: element.textAlign,
 				color: element.color,
 			};
 		case "qr":
@@ -143,7 +155,9 @@ function fromDocumentElement(element: DesignElement): EditorElement {
 			return {
 				...rest,
 				uploadId: editorAssetId(assetId),
-				src: resolveImageSource(assetId) ?? MISSING_IMAGE_SRC,
+				src:
+					(element.colors && artworkUrl(editorAssetId(assetId), element.colors)) ??
+					(assetId === PAGE_COLOR.id ? PAGE_COLOR.url : undefined) ?? resolveImageSource(assetId) ?? MISSING_IMAGE_SRC,
 			};
 		}
 		case "text":
@@ -175,7 +189,7 @@ function fromDocumentAttribute(attribute: DesignCustomAttribute): Attribute {
 		group: "Custom",
 		type: attribute.type,
 		scope: attribute.scope,
-		sample: () => attribute.label,
+		sample: () => customSample(attribute.type, attribute.label),
 	};
 }
 
@@ -183,6 +197,7 @@ export function toDesignDocument(editor: EditorDocument): DesignDocument {
 	return {
 		schemaVersion: 1,
 		page: { size: editor.paper, orientation: editor.orientation },
+		dateFormat: editor.dateFormat,
 		customAttributes: editor.customAttributes.map(toDocumentAttribute),
 		elements: editor.elements.map(toDocumentElement),
 	};
@@ -192,6 +207,7 @@ export function fromDesignDocument(document: DesignDocument): EditorDocument {
 	return {
 		paper: document.page.size,
 		orientation: document.page.orientation,
+		dateFormat: document.dateFormat,
 		elements: document.elements.map(fromDocumentElement),
 		customAttributes: document.customAttributes.map(fromDocumentAttribute),
 	};

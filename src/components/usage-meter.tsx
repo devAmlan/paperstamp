@@ -1,6 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { CircleArrowUpIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { workspaceUsageQueryOptions } from "@/lib/workspace";
 
@@ -37,11 +35,6 @@ export function UsageMeter({ workspaceId }: UsageMeterProps) {
 			>
 				<div className="h-full rounded-full bg-primary" style={{ width: `${percentUsed}%` }} />
 			</div>
-			{usage.data?.plan !== "business" && (
-				<Button>
-					<CircleArrowUpIcon /> Upgrade
-				</Button>
-			)}
 		</div>
 	);
 }

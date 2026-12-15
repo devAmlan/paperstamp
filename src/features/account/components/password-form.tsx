@@ -1,10 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { PasswordInput } from "@/components/shared/password-input";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { type PasswordValues, passwordSchema } from "@/features/account/schemas";
+import { useLeaveSession } from "@/hooks/use-sign-out";
 import { apiFetch, isApiError } from "@/lib/api-client";
 
 const EMPTY: PasswordValues = { currentPassword: "", newPassword: "", confirmPassword: "" };
@@ -16,6 +17,7 @@ type PasswordFormProps = {
 };
 
 export function PasswordForm({ hasPassword, onDone }: PasswordFormProps) {
+	const leaveSession = useLeaveSession();
 	const {
 		register,
 		handleSubmit,
@@ -34,8 +36,14 @@ export function PasswordForm({ hasPassword, onDone }: PasswordFormProps) {
 				body: { currentPassword: values.currentPassword, newPassword: values.newPassword },
 			});
 			reset(EMPTY);
-			toast.success(hasPassword ? "Password changed. Other devices were signed out." : "Password set");
 			onDone();
+			// the server signed this account out everywhere, this session included
+			toast.success(
+				hasPassword
+					? "Password changed. Sign in again with your new password."
+					: "Password set. Sign in again with your new password.",
+			);
+			await leaveSession();
 		} catch (error) {
 			toast.error(isApiError(error) ? error.message : "Couldn't change the password. Please try again.");
 		}

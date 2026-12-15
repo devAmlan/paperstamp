@@ -1,21 +1,29 @@
 import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { TextSpec } from "@/features/design-editor/editor-store";
+import { DesignPageView } from "@/features/design-editor/components/design-page-view";
+import { placeText, type TextSpec } from "@/features/design-editor/editor-store";
+import { fontClassName } from "@/features/design-editor/fonts";
 import {
-	FONT_FAMILY_CLASS,
 	PLAIN_TEXT,
 	TEXT_COMBINATIONS,
 	TEXT_STYLES,
 } from "@/features/design-editor/text-presets";
 import { cn } from "@/lib/utils";
 
-/** combination thumbnails show the real text scaled down */
-const PREVIEW_SCALE = 0.3;
+/** each combination laid out as it's placed, on a page that just fits it */
+const COMBINATION_PREVIEWS = TEXT_COMBINATIONS.map((combo) => {
+	const width = 1.08 * Math.max(...combo.specs.map((spec) => 2 * Math.abs(spec.offsetX ?? 0) + spec.width));
+	const page = { width, height: width * 0.6 };
+	return { ...combo, page, elements: combo.specs.map((spec) => placeText(spec, page)) };
+});
 
 const STYLE_BUTTON_CLASS: Record<(typeof TEXT_STYLES)[number]["id"], string> = {
 	heading: "h-18 text-4xl font-bold",
 	subheading: "h-14 text-2xl font-semibold",
+	elegant: "h-14 text-2xl font-semibold",
+	handwriting: "h-14 text-3xl",
 	normal: "h-12 text-base",
+	caption: "h-12 text-xs font-medium tracking-widest uppercase",
 };
 
 type TextPanelProps = { onAdd: (specs: readonly TextSpec[]) => void };
@@ -36,7 +44,8 @@ export function TextPanel({ onAdd }: TextPanelProps) {
 							type="button"
 							onClick={() => onAdd([style.spec])}
 							className={cn(
-								"w-full rounded-xl border font-sans transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring",
+								"w-full rounded-xl border transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring",
+								fontClassName(style.spec.fontFamily),
 								STYLE_BUTTON_CLASS[style.id],
 							)}
 						>
@@ -47,32 +56,16 @@ export function TextPanel({ onAdd }: TextPanelProps) {
 				<section className="flex flex-col gap-3">
 					<h3 className="text-sm text-muted-foreground">Combinations</h3>
 					<ul className="grid grid-cols-2 gap-3">
-						{TEXT_COMBINATIONS.map((combo) => (
+						{COMBINATION_PREVIEWS.map((combo) => (
 							<li key={combo.id}>
 								<button
 									type="button"
 									aria-label={`Add ${combo.label}`}
+									title={combo.label}
 									onClick={() => onAdd(combo.specs)}
-									className="flex aspect-square w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border p-2 text-center transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
+									className="w-full overflow-hidden rounded-xl border transition-colors outline-none hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring"
 								>
-									{combo.specs.map((spec) => (
-										<span
-											key={spec.text}
-											className={cn(
-												"leading-tight",
-												FONT_FAMILY_CLASS[spec.fontFamily],
-												spec.isUppercase && "uppercase",
-											)}
-											// dynamic: scaled from the preset's real size
-											style={{
-												fontSize: spec.fontSize * PREVIEW_SCALE,
-												fontWeight: spec.fontWeight,
-												letterSpacing: spec.letterSpacing * PREVIEW_SCALE,
-											}}
-										>
-											{spec.text}
-										</span>
-									))}
+									<DesignPageView elements={combo.elements} page={combo.page} />
 								</button>
 							</li>
 						))}

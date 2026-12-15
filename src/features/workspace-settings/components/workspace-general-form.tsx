@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -61,7 +61,7 @@ export function WorkspaceGeneralForm({ id, name, canEdit }: WorkspaceGeneralForm
 					</FieldLabel>
 					<FieldDescription id="workspace-name-hint">
 						{canEdit
-							? "This is the internal name of your workspace in Certora."
+							? "This is the internal name of your workspace in Jayaho."
 							: "Only workspace owners and admins can change the name."}
 					</FieldDescription>
 					<Input

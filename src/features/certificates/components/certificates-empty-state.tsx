@@ -22,7 +22,7 @@ export function CertificatesEmptyState() {
 			<div className="flex max-w-md flex-col gap-2">
 				<h2 className="text-xl font-semibold">You have no issued certificates yet</h2>
 				<p className="text-sm text-muted-foreground">
-					This is where you'll manage the certificates you issue — view, resend, delete, or export
+					This is where you'll manage the certificates you issue — view, delete, or export
 					them as PDFs.
 				</p>
 			</div>

@@ -25,13 +25,14 @@ export type RemoteFilterOption = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function isWithinPastDays(date: Date, days: number): boolean {
+function isWithinPastDays(date: Date | undefined, days: number): boolean {
+	if (!date) return false;
 	const age = Date.now() - date.getTime();
 	return age >= 0 && age < days * DAY_MS;
 }
 
 /** "Today / Last 7 days / …" choices for a past date, e.g. Creation Date */
-export function pastDateFilter<T>(label: string, getDate: (item: T) => Date): ChoiceFilterOption<T> {
+export function pastDateFilter<T>(label: string, getDate: (item: T) => Date | undefined): ChoiceFilterOption<T> {
 	return {
 		kind: "choice",
 		label,
@@ -103,39 +104,4 @@ export function matchesFilters<T>(item: T, filters: readonly ActiveFilter<T>[]):
 			f.option.kind === "remote" ||
 			hasSelectedValue(item, f.option, f.values) === (f.operator === "is"),
 	);
-}
-
-function liftOption<Inner, Outer>(
-	option: FilterableOption<Inner>,
-	getInner: (item: Outer) => readonly Inner[],
-): FilterableOption<Outer> {
-	switch (option.kind) {
-		case "values":
-			return { ...option, getValues: (item) => getInner(item).flatMap(option.getValues) };
-		case "choice":
-			return {
-				...option,
-				choices: option.choices.map((c) => ({
-					label: c.label,
-					matches: (item: Outer) => getInner(item).some(c.matches),
-				})),
-			};
-		case "remote":
-			return option;
-		default: {
-			const unreachable: never = option;
-			return unreachable;
-		}
-	}
-}
-
-/** reuse filters for a parent item: it matches when any of its children match (e.g. a recipient's certificates) */
-export function liftFilterGroups<Inner, Outer>(
-	groups: readonly FilterGroup<Inner>[],
-	getInner: (item: Outer) => readonly Inner[],
-): FilterGroup<Outer>[] {
-	return groups.map((group) => ({
-		label: group.label,
-		options: group.options.map((option) => liftOption(option, getInner)),
-	}));
 }

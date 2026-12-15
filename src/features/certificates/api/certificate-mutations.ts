@@ -20,17 +20,18 @@ export function useDeleteCertificates(workspaceId: string) {
 
 const reviewResultSchema = z.object({ updated: z.number().int(), skipped: z.number().int() });
 
-export type ReviewAction = "approve" | "reject" | "submit";
+export type ReviewAction = "approve" | "reject" | "submit" | "unapprove";
 
 const REVIEW_PATHS: Record<ReviewAction, string> = {
 	approve: "/v1/certificates/bulk-approve",
 	reject: "/v1/certificates/bulk-reject",
 	submit: "/v1/certificates/bulk-submit",
+	unapprove: "/v1/certificates/bulk-unapprove",
 };
 
 /**
- * Approval: an owner approves (issues) or rejects certificates waiting for approval; anyone sends
- * rejected ones back for approval. Lists, details and the usage meter refresh afterwards.
+ * Approval: an owner approves (issues) pending or rejected certificates, rejects pending or issued
+ * ones, or unapproves (undoes an approval); anyone sends rejected ones back for approval. Lists, details and the usage meter refresh afterwards.
  */
 export function useReviewCertificates(workspaceId: string) {
 	const queryClient = useQueryClient();

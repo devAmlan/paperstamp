@@ -1,24 +1,11 @@
-import {
-	Building2Icon,
-	CheckIcon,
-	ChevronsUpDownIcon,
-	LoaderCircleIcon,
-	LogOutIcon,
-	PlusIcon,
-	SettingsIcon,
-	UserIcon,
-	UserPlusIcon,
-} from "lucide-react";
-import { Link } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
-import { toast } from "sonner";
-import { SignOutDialog } from "@/components/shared/sign-out-dialog";
+import { CheckIcon, ChevronsUpDownIcon, LoaderCircleIcon, PlusIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { toast } from "@/lib/toast";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuGroup,
 	DropdownMenuItem,
-	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -42,10 +29,9 @@ type TeamSwitcherProps = {
 	activeTeamId: string;
 };
 
-// ponytail: organization settings have no route yet; adding workspaces is restricted
+// ponytail: adding workspaces is restricted
 export function TeamSwitcher({ teams, activeTeamId }: TeamSwitcherProps) {
 	const { isMobile } = useSidebar();
-	const [isSignOutOpen, setIsSignOutOpen] = useState(false);
 	const activateWorkspace = useActivateWorkspace();
 	const activeTeam = teams.find((team) => team.id === activeTeamId) ?? teams[0];
 	if (!activeTeam) {
@@ -114,31 +100,8 @@ export function TeamSwitcher({ teams, activeTeamId }: TeamSwitcherProps) {
 								Add Workspace
 							</DropdownMenuItem>
 						</DropdownMenuGroup>
-						<DropdownMenuSeparator />
-						<DropdownMenuGroup>
-							<DropdownMenuItem className="gap-2 p-2" render={<Link to="/settings/account" />}>
-								<UserIcon /> Account Settings
-							</DropdownMenuItem>
-							<DropdownMenuItem className="gap-2 p-2" render={<Link to="/settings/workspace/general" />}>
-								<SettingsIcon /> Workspace Settings
-							</DropdownMenuItem>
-							<DropdownMenuItem className="gap-2 p-2">
-								<Building2Icon /> Organization Settings
-							</DropdownMenuItem>
-						</DropdownMenuGroup>
-						<DropdownMenuSeparator />
-						<DropdownMenuGroup>
-							<DropdownMenuItem className="gap-2 p-2" render={<Link to="/settings/workspace/team" />}>
-								<UserPlusIcon /> Invite Members
-							</DropdownMenuItem>
-						</DropdownMenuGroup>
-						<DropdownMenuSeparator />
-						<DropdownMenuItem className="gap-2 p-2" onClick={() => setIsSignOutOpen(true)}>
-							<LogOutIcon /> Log Out
-						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>
-				<SignOutDialog open={isSignOutOpen} onOpenChange={setIsSignOutOpen} />
 			</SidebarMenuItem>
 		</SidebarMenu>
 	);

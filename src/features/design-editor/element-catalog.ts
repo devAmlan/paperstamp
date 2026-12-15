@@ -1,7 +1,6 @@
 import type { Upload } from "@/features/design-editor/editor-store";
-import { svgDataUrl, svgDocument, svgStar } from "@/features/design-editor/svg";
-
-// ponytail: static SVG artwork placed as images; becomes editable shape elements later
+import { recolorableAssetUrl } from "@/lib/assets";
+import { recolorSvg, svgDataUrl, svgDocument, svgStar } from "@/features/design-editor/svg";
 
 /** artwork colours are design data, not theme tokens */
 const INK = "#242424";
@@ -91,4 +90,45 @@ export function elementUrl(item: ElementAsset): string {
 /** shape the asset like an upload so it can be placed with the same action */
 export function elementAsUpload(item: ElementAsset): Upload {
 	return { id: `element-${item.id}`, name: item.label, url: elementUrl(item), width: item.width, height: item.height };
+}
+
+const PAGE_COLOR_SVG = svgDocument(100, 100, `<rect width="100" height="100" fill="#ffffff"/>`);
+
+/** a plain background; its one colour is what gets changed. The server renderer has the same. */
+export const PAGE_COLOR: Upload = {
+	id: "page-color",
+	name: "Background color",
+	url: svgDataUrl(PAGE_COLOR_SVG),
+	width: 100,
+	height: 100,
+};
+
+/** markup of artwork whose colours can be changed, by the id it's placed with */
+const ARTWORK = new Map<string, string>([
+	[PAGE_COLOR.id, PAGE_COLOR_SVG],
+	...ELEMENT_CATEGORIES.flatMap((category) =>
+		category.items.map((item): [string, string] => [elementAsUpload(item).id, item.svg]),
+	),
+]);
+
+/** Adds template artwork, which is loaded when needed. */
+export function rememberArtwork(uploadId: string, svg: string): void {
+	ARTWORK.set(uploadId, svg);
+}
+
+/** the colours in a piece of artwork (lower-case `#rrggbb`); none for uploads */
+export function artworkColors(uploadId: string): string[] {
+	const svg = ARTWORK.get(uploadId) ?? "";
+	return [...new Set(Array.from(svg.matchAll(/#[0-9a-f]{6}\b/gi), ([color]) => color.toLowerCase()))];
+}
+
+/** whether it's artwork with colours to change, rather than an uploaded image */
+export function isRecolorable(uploadId: string): boolean {
+	return ARTWORK.has(uploadId) || recolorableAssetUrl(uploadId) !== undefined;
+}
+
+/** artwork drawn with some of its colours replaced; `undefined` for uploads */
+export function artworkUrl(uploadId: string, colors: Readonly<Record<string, string>> = {}): string | undefined {
+	const svg = ARTWORK.get(uploadId);
+	return svg === undefined ? recolorableAssetUrl(uploadId, colors) : svgDataUrl(recolorSvg(svg, colors));
 }

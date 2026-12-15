@@ -10,7 +10,7 @@ const workspaceUsageSchema = z.object({
 		period: z.literal("year"),
 		resetsAt: z.string(),
 	}),
-	plan: z.enum(["free", "pro", "business"]),
+	plan: z.enum(["starter", "pro", "business"]),
 });
 
 const onboardingSchema = z.object({
@@ -22,6 +22,7 @@ const dashboardStatsSchema = z.object({
 	from: z.iso.date(),
 	to: z.iso.date(),
 	issued: z.number(),
+	viewed: z.number(),
 	downloaded: z.number(),
 	months: z.array(z.object({ periodStart: z.iso.date(), issued: z.number(), downloaded: z.number() })),
 });
@@ -33,9 +34,12 @@ export const workspaceKeys = {
 	usage: (workspaceId: string) => [...workspaceKeys.all, "usage", workspaceId] as const,
 	onboarding: (workspaceId: string) => [...workspaceKeys.all, "onboarding", workspaceId] as const,
 	dashboard: (workspaceId: string) => [...workspaceKeys.all, "dashboard", workspaceId] as const,
+	analytics: (workspaceId: string) => [...workspaceKeys.all, "analytics", workspaceId] as const,
+	/** the activity feed (notification centre), its unread count and review lists */
+	activity: (workspaceId: string) => [...workspaceKeys.all, "activity", workspaceId] as const,
 };
 
-/** Issued and downloaded certificates over the last 12 months (dashboard). */
+/** Issued, viewed and downloaded certificates over the last 12 months (dashboard). */
 export function dashboardStatsQueryOptions(workspaceId: string) {
 	return queryOptions({
 		queryKey: workspaceKeys.dashboard(workspaceId),

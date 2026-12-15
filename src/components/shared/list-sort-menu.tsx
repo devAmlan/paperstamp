@@ -25,7 +25,7 @@ export function ListSortMenu({ options, value, onValueChange }: ListSortMenuProp
 			<DropdownMenuTrigger render={<Button variant="outline" />}>
 				<ArrowDownUpIcon /> {selected?.label ?? "Sort"}
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="start" className="w-auto min-w-48">
+			<DropdownMenuContent align="start" className="w-auto min-w-56">
 				<DropdownMenuRadioGroup
 					value={value}
 					onValueChange={(next) => {
@@ -33,7 +33,12 @@ export function ListSortMenu({ options, value, onValueChange }: ListSortMenuProp
 					}}
 				>
 					{options.map((option) => (
-						<DropdownMenuRadioItem key={option.value} value={option.value}>
+						<DropdownMenuRadioItem
+							key={option.value}
+							value={option.value}
+							// same look as the filter menu's options
+							className="rounded-lg py-2 pl-2.5 font-mono text-[0.8125rem]"
+						>
 							{option.label}
 						</DropdownMenuRadioItem>
 					))}

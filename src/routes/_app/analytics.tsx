@@ -1,13 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PlusIcon } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { AnalyticsEmptyState } from "@/features/analytics/components/analytics-empty-state";
-import { IssueCertificatesButton } from "@/features/certificate-templates";
+import { analyticsSearchSchema } from "@/features/analytics/analytics-search";
+import { Analytics } from "@/features/analytics/components/analytics-page";
 
-export const Route = createFileRoute("/_app/analytics")({ component: AnalyticsPage });
+export const Route = createFileRoute("/_app/analytics")({
+	validateSearch: analyticsSearchSchema,
+	component: AnalyticsPage,
+});
 
 function AnalyticsPage() {
+	const search = Route.useSearch();
+	const navigate = Route.useNavigate();
 	return (
 		<>
 			<header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
@@ -16,13 +20,7 @@ function AnalyticsPage() {
 				<span className="font-medium">Analytics</span>
 			</header>
 			<div className="min-h-0 flex-1 overflow-y-auto p-6">
-				<AnalyticsEmptyState
-					action={
-						<IssueCertificatesButton>
-							<PlusIcon /> Issue Certificates
-						</IssueCertificatesButton>
-					}
-				/>
+				<Analytics search={search} onSearchChange={(next) => void navigate({ search: next, replace: true })} />
 			</div>
 		</>
 	);

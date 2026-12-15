@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { paginationSchema } from "@/lib/infinite-list";
 import { designDocumentSchema } from "@/shared/design-document";
 
 export const galleryCategorySchema = z.object({ id: z.string(), label: z.string() });
@@ -18,5 +19,5 @@ export type GalleryTemplate = z.infer<typeof galleryTemplateSchema>;
 
 export const galleryTemplateListSchema = z.object({
 	data: z.array(galleryTemplateSchema),
-	pagination: z.object({ limit: z.number(), offset: z.number(), total: z.number() }),
+	pagination: paginationSchema,
 });

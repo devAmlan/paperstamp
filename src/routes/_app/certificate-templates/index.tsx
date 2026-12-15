@@ -3,6 +3,7 @@ import { SparklesIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
 	templateListQueryOptions,
 	templateOptionsQueryOptions,
@@ -19,13 +20,11 @@ export const Route = createFileRoute("/_app/certificate-templates/")({
 		const session = await queryClient.ensureQueryData(sessionQueryOptions);
 		const workspace = session ? getActiveWorkspace(session) : undefined;
 		if (!workspace) return;
-		// prefetch only: a failed request shows the list's inline error instead of the route error screen
-		await Promise.all([
-			queryClient.prefetchQuery(
-				templateListQueryOptions(workspace.id, toTemplateListParams(resolveTemplateListSearch(deps), new Date())),
-			),
-			queryClient.prefetchQuery(templateOptionsQueryOptions),
-		]);
+		// not awaited: the page opens right away and shows its skeleton (or inline error) itself
+		void queryClient.prefetchQuery(
+			templateListQueryOptions(workspace.id, toTemplateListParams(resolveTemplateListSearch(deps), new Date())),
+		);
+		void queryClient.prefetchQuery(templateOptionsQueryOptions);
 	},
 	component: CertificateTemplatesPage,
 });
@@ -40,10 +39,20 @@ function CertificateTemplatesPage() {
 				<SidebarTrigger />
 				<Separator orientation="vertical" className="h-4" />
 				<span className="font-medium">Certificate Templates</span>
-				<Button variant="outline" className="ml-auto text-purple-600">
-					<SparklesIcon /> Generate with AI
-				</Button>
-				<Button render={<Link to="/certificate-templates/create" />}>Create Certificate Template</Button>
+				<Tooltip>
+					{/* a disabled button gets no hover or focus, so its wrapper opens the tooltip */}
+					<TooltipTrigger
+						render={<span />}
+						tabIndex={0}
+						className="ml-auto inline-flex cursor-not-allowed rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					>
+						<Button variant="outline" className="text-purple-600" disabled>
+							<SparklesIcon /> Generate with AI
+						</Button>
+					</TooltipTrigger>
+					<TooltipContent side="bottom">Coming soon</TooltipContent>
+				</Tooltip>
+				<Button nativeButton={false} render={<Link to="/certificate-templates/create" />}>Create Certificate Template</Button>
 			</header>
 			<CertificateTemplateList search={search} onSearchChange={(next) => navigate({ search: next })} />
 		</>

@@ -12,15 +12,19 @@ export const userSchema = z.object({
 export const workspaceSchema = z.object({
 	id: z.string(),
 	name: z.string(),
-	plan: z.enum(["free", "pro", "business"]),
+	plan: z.enum(["starter", "pro", "business"]),
 	role: z.enum(["owner", "admin", "member", "designer"]),
 	supportEmail: z.string().nullable(),
 });
+
+/** what the caller may do in the active workspace, keyed "resource.action"; see `@/lib/permissions` */
+export const sessionPermissionsSchema = z.record(z.string(), z.boolean());
 
 export const sessionSchema = z.object({
 	user: userSchema,
 	workspaces: z.array(workspaceSchema),
 	activeWorkspaceId: z.string(),
+	permissions: sessionPermissionsSchema,
 });
 
 export type User = z.infer<typeof userSchema>;
@@ -59,7 +63,7 @@ export function getActiveWorkspace(session: Session): Workspace | undefined {
 }
 
 const PLAN_LABELS: Record<Workspace["plan"], string> = {
-	free: "Free",
+	starter: "Starter",
 	pro: "Pro",
 	business: "Business",
 };

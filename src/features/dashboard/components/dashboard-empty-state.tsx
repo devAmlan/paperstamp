@@ -3,12 +3,15 @@ import type { ReactNode } from "react";
 import { IssueCertificatesButton } from "@/features/certificate-templates";
 import { CertificateStats } from "@/features/dashboard/components/certificate-stats";
 import { DeliveryChart } from "@/features/dashboard/components/delivery-chart";
+import { RecentActivity } from "@/features/activity";
 import { RecentCertificates } from "@/features/dashboard/components/recent-certificates";
-import { ValueDelivered } from "@/features/dashboard/components/value-delivered";
+// import { ValueDelivered } from "@/features/dashboard/components/value-delivered";
+import { useCan } from "@/hooks/use-can";
 
 type DashboardEmptyStateProps = { recentCertificatesTable?: ReactNode };
 
 export function DashboardEmptyState({ recentCertificatesTable }: DashboardEmptyStateProps) {
+	const can = useCan();
 	return (
 		<div className="flex flex-col gap-6 p-6">
 			<div className="flex items-start justify-between">
@@ -25,8 +28,9 @@ export function DashboardEmptyState({ recentCertificatesTable }: DashboardEmptyS
 				<DeliveryChart />
 				<CertificateStats />
 			</div>
+			{can("activity.view") && <RecentActivity />}
 			<RecentCertificates table={recentCertificatesTable} />
-			<ValueDelivered />
+			{/* <ValueDelivered /> */}
 		</div>
 	);
 }

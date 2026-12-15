@@ -9,7 +9,7 @@ import {
 	templateDetailQueryOptions,
 	templateOptionsQueryOptions,
 } from "@/features/certificate-templates/api/template-queries";
-import { TemplateFormTabs } from "@/features/certificate-templates/components/template-form-tabs";
+import { TemplateForm } from "@/features/certificate-templates/components/template-form";
 import { useSession } from "@/hooks/use-session";
 import { isApiError } from "@/lib/api-client";
 import { getActiveWorkspace, sessionQueryOptions } from "@/lib/session";
@@ -52,7 +52,7 @@ function EditTemplatePage() {
 				<span className="truncate font-medium">Edit {template.name}</span>
 			</header>
 			{/* keyed so switching templates resets the form */}
-			<TemplateFormTabs key={template.id} template={template} />
+			<TemplateForm key={template.id} template={template} />
 		</>
 	);
 }

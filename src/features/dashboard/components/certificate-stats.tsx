@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { DownloadIcon, InfoIcon, SendIcon } from "lucide-react";
+import { DownloadIcon, EyeIcon, InfoIcon, SendIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -7,9 +7,9 @@ import { useSession } from "@/hooks/use-session";
 import { cn } from "@/lib/utils";
 import { type DashboardStats, dashboardStatsQueryOptions } from "@/lib/workspace";
 
-// ponytail: Viewed, Shared and Email opened come back once they're tracked
+// ponytail: Email opened comes back once it's tracked
 const STATS: {
-	key: keyof Pick<DashboardStats, "issued" | "downloaded">;
+	key: keyof Pick<DashboardStats, "issued" | "viewed" | "downloaded">;
 	label: string;
 	hint: string;
 	icon: ReactNode;
@@ -18,9 +18,16 @@ const STATS: {
 	{
 		key: "issued",
 		label: "Issued",
-		hint: "Certificates issued in the last 12 months",
+		hint: "Number of credentials successfully issued in the selected period",
 		icon: <SendIcon />,
 		iconClass: "text-primary",
+	},
+	{
+		key: "viewed",
+		label: "Viewed",
+		hint: "Certificates whose verification page was opened (each counted once)",
+		icon: <EyeIcon />,
+		iconClass: "text-blue-500",
 	},
 	{
 		key: "downloaded",
@@ -53,7 +60,10 @@ export function CertificateStats() {
 					</div>
 					<span className="flex items-baseline gap-2">
 						{stats.isPending ? (
-							<Skeleton className="h-8 w-12" />
+							// sized by hidden digits, so the label next to it keeps its baseline
+							<Skeleton className="text-2xl font-semibold tabular-nums">
+								<span className="invisible">000</span>
+							</Skeleton>
 						) : (
 							<span className="text-2xl font-semibold tabular-nums">
 								{stats.isError ? "—" : NUMBER.format(stats.data[s.key])}
@@ -61,9 +71,10 @@ export function CertificateStats() {
 						)}
 						<span className="font-mono text-xs text-muted-foreground">last 12 months</span>
 					</span>
-					{s.key === "downloaded" && stats.data && stats.data.issued > 0 && (
+					{s.key !== "issued" && stats.isPending && <Skeleton className="my-0.5 h-3 w-40" />}
+					{s.key !== "issued" && stats.data && stats.data.issued > 0 && (
 						<span className="text-xs text-muted-foreground">
-							{Math.round((stats.data.downloaded / stats.data.issued) * 100)}% of issued certificates
+							{Math.round((stats.data[s.key] / stats.data.issued) * 100)}% of issued certificates
 						</span>
 					)}
 				</div>

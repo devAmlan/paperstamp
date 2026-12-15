@@ -21,6 +21,8 @@ export type NavItem = {
 	match?: string[];
 	icon: ReactNode;
 	badge?: string;
+	/** what the badge means, for screen readers, e.g. "3 unread" */
+	badgeLabel?: string;
 	/** shown but not clickable, e.g. a section that isn't available yet */
 	isDisabled?: boolean;
 	children?: { title: string; to?: LinkProps["to"]; match?: string[] }[];
@@ -77,7 +79,8 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
 										<span>{item.title}</span>
 										{item.badge && (
 											<Badge variant="secondary" className="ml-auto">
-												{item.badge}
+												<span aria-hidden={item.badgeLabel ? true : undefined}>{item.badge}</span>
+												{item.badgeLabel && <span className="sr-only">{item.badgeLabel}</span>}
 											</Badge>
 										)}
 									</SidebarMenuButton>

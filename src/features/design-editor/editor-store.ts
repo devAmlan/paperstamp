@@ -1,11 +1,24 @@
 import type { Attribute } from "@/features/design-editor/attributes";
+import type { PaperSize } from "@/features/design-editor/components/editor-canvas";
+import { artworkUrl, isRecolorable, PAGE_COLOR } from "@/features/design-editor/element-catalog";
+import type { DateFormat } from "@/shared/date-format";
+import { hasRecipientName, type Orientation } from "@/shared/design-document";
 
-/** an image the user uploaded this session; object URL until uploads go to the server */
-export type Upload = { id: string; name: string; url: string; width: number; height: number };
+/** an image to place: an upload (`asset:<uuid>`, served by the API) or built-in artwork */
+export type Upload = {
+	id: string;
+	name: string;
+	url: string;
+	width: number;
+	height: number;
+	/** who uploaded it (only they can delete it); none for built-in artwork */
+	uploadedById?: string | null;
+};
 
 export type PageSize = { width: number; height: number };
 
-export type FontFamily = "sans" | "serif" | "script";
+export type FontFamily = "sans" | "serif" | "script" | `google:${string}`;
+export type TextAlign = "left" | "center" | "right";
 
 /** shared geometry in logical page px (96 DPI), independent of zoom */
 type ElementBase = {
@@ -16,6 +29,8 @@ type ElementBase = {
 	rotation: number;
 	/** locked elements can't be moved, edited or picked on the canvas (e.g. a full-page background) */
 	isLocked?: boolean;
+	/** elements with the same one move together */
+	groupId?: string;
 };
 
 export type ImageElement = ElementBase & {
@@ -24,6 +39,10 @@ export type ImageElement = ElementBase & {
 	name: string;
 	src: string;
 	height: number;
+	/** Elements-panel artwork: original colour → the one picked instead */
+	colors?: Readonly<Record<string, string>>;
+	/** fill the box, cropping what sticks out (backgrounds); otherwise stretched to it */
+	fit?: "cover";
 };
 
 /** height follows the text, so only width is stored */
@@ -35,7 +54,12 @@ export type TextElement = ElementBase & {
 	fontFamily: FontFamily;
 	isUppercase: boolean;
 	isItalic: boolean;
+	isUnderlined?: boolean;
 	letterSpacing: number;
+	/** `LINE_HEIGHT` unless set */
+	lineHeight?: number;
+	/** centred unless set */
+	textAlign?: TextAlign;
 	/** user-picked colour, part of the design (not themed) */
 	color: string;
 };
@@ -55,11 +79,15 @@ export type EditorElement = ImageElement | TextElement | QrElement;
 
 /** a text element before it is placed: offsets are from the page centre */
 export type TextSpec = Omit<TextElement, "id" | "kind" | "x" | "y" | "rotation"> & {
+	offsetX?: number;
 	offsetY: number;
 };
 
 export type EditorState = {
-	uploads: Upload[];
+	paper: PaperSize;
+	orientation: Orientation;
+	/** how every date on the certificate is printed */
+	dateFormat: DateFormat;
 	/** attributes the user defined for this design */
 	customAttributes: Attribute[];
 	/** paint order: last is on top */
@@ -70,12 +98,11 @@ export type EditorState = {
 };
 
 export type ElementPatch = Partial<
-	Pick<ImageElement, "x" | "y" | "width" | "height" | "rotation"> &
-		Pick<TextElement, "text" | "fontSize">
+	Pick<ImageElement, "x" | "y" | "width" | "height" | "rotation" | "colors"> &
+		Omit<TextElement, keyof ElementBase | "kind">
 >;
 
 export type EditorAction =
-	| { type: "upload"; upload: Upload }
 	| { type: "addAttribute"; attribute: Attribute }
 	| { type: "addImage"; upload: Upload; page: PageSize }
 	| { type: "addText"; specs: readonly TextSpec[]; page: PageSize }
@@ -85,11 +112,26 @@ export type EditorAction =
 	| { type: "update"; id: string; patch: ElementPatch }
 	| { type: "remove"; id: string }
 	| { type: "duplicate"; id: string }
+	/** put the element in the selected element's group, or take it out */
+	| { type: "toggleGrouped"; id: string }
+	| { type: "ungroup"; id: string }
 	| { type: "reorder"; id: string; direction: "forward" | "backward" }
 	| { type: "setOrder"; ids: readonly string[] }
 	| { type: "toggleLock"; id: string }
-	/** swap in another design's content (e.g. a gallery template); uploads stay available */
-	| { type: "replaceDocument"; elements: readonly EditorElement[]; customAttributes: readonly Attribute[] };
+	| { type: "setPaper"; paper: PaperSize; from: PageSize; to: PageSize }
+	| { type: "setDateFormat"; dateFormat: DateFormat }
+	/** cover the page with an image, locked at the bottom; replaces the current background */
+	| { type: "setBackground"; upload: Upload; page: PageSize }
+	/** replace a colour of the background; an uploaded image or none becomes a plain colour */
+	| { type: "setBackgroundColor"; original: string; color: string; page: PageSize }
+	/** swap in another design's content (e.g. a gallery template) */
+	| {
+			type: "replaceDocument";
+			paper: PaperSize;
+			orientation: Orientation;
+			elements: readonly EditorElement[];
+			customAttributes: readonly Attribute[];
+	  };
 
 
 export const LINE_HEIGHT = 1.25;
@@ -153,13 +195,50 @@ function placeImage(upload: Upload, page: PageSize): ImageElement {
 	};
 }
 
-function placeText({ offsetY, ...spec }: TextSpec, page: PageSize): TextElement {
+/** the background: a locked image covering the whole page, at the bottom of the layers */
+export function backgroundOf(elements: readonly EditorElement[], page: PageSize): ImageElement | undefined {
+	const bottom = elements[0];
+	return bottom?.kind === "image" &&
+		bottom.isLocked &&
+		bottom.x === 0 &&
+		bottom.y === 0 &&
+		bottom.width === page.width &&
+		bottom.height === page.height
+		? bottom
+		: undefined;
+}
+
+/** keeps a cropped background covering the page when the page size changes */
+function resizeBackground(elements: EditorElement[], from: PageSize, to: PageSize): EditorElement[] {
+	const background = backgroundOf(elements, from);
+	if (background?.fit !== "cover") return elements;
+	return [{ ...background, width: to.width, height: to.height }, ...elements.slice(1)];
+}
+
+function placeBackground(upload: Upload, page: PageSize): ImageElement {
+	return {
+		id: crypto.randomUUID(),
+		kind: "image",
+		uploadId: upload.id,
+		name: upload.name,
+		src: upload.url,
+		x: 0,
+		y: 0,
+		width: page.width,
+		height: page.height,
+		rotation: 0,
+		isLocked: true,
+		fit: "cover",
+	};
+}
+
+export function placeText({ offsetX = 0, offsetY, ...spec }: TextSpec, page: PageSize): TextElement {
 	const lineHeight = spec.fontSize * LINE_HEIGHT;
 	return {
 		...spec,
 		id: crypto.randomUUID(),
 		kind: "text",
-		x: (page.width - spec.width) / 2,
+		x: (page.width - spec.width) / 2 + offsetX,
 		y: page.height / 2 + offsetY - lineHeight / 2,
 		rotation: 0,
 	};
@@ -187,8 +266,18 @@ function move<T>(list: readonly T[], from: number, to: number): T[] {
 	return next;
 }
 
+/** the only element showing the recipient's name, which every design needs: it can't be deleted */
+export function isRequiredElement(elements: readonly EditorElement[], element: EditorElement): boolean {
+	return hasRecipientName([element]) && !hasRecipientName(elements.filter((e) => e.id !== element.id));
+}
+
+/** whether two different elements move together */
+export function isGroupedWith(a: EditorElement, b: EditorElement): boolean {
+	return a.id !== b.id && a.groupId !== undefined && a.groupId === b.groupId;
+}
+
 function patchElement(element: EditorElement, patch: ElementPatch): EditorElement {
-	const { x, y, width, rotation, height, text, fontSize } = patch;
+	const { x, y, width, rotation, height, colors, ...text } = patch;
 	const geometry = {
 		x: x ?? element.x,
 		y: y ?? element.y,
@@ -197,9 +286,14 @@ function patchElement(element: EditorElement, patch: ElementPatch): EditorElemen
 	};
 	switch (element.kind) {
 		case "image":
-			return { ...element, ...geometry, height: height ?? element.height };
+			return {
+				...element,
+				...geometry,
+				height: height ?? element.height,
+				...(colors && { colors, src: artworkUrl(element.uploadId, colors) ?? element.src }),
+			};
 		case "text":
-			return { ...element, ...geometry, text: text ?? element.text, fontSize: fontSize ?? element.fontSize };
+			return { ...element, ...geometry, ...text };
 		case "qr":
 			return { ...element, ...geometry };
 		default: {
@@ -209,11 +303,8 @@ function patchElement(element: EditorElement, patch: ElementPatch): EditorElemen
 	}
 }
 
-// ponytail: no undo/redo history yet; add a patch/command log here when the editor grows
 export function editorReducer(state: EditorState, action: EditorAction): EditorState {
 	switch (action.type) {
-		case "upload":
-			return { ...state, uploads: [action.upload, ...state.uploads] };
 		case "addAttribute":
 			return state.customAttributes.some((a) => a.placeholder === action.attribute.placeholder)
 				? state
@@ -223,7 +314,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 			return { ...state, elements: [...state.elements, element], selectedId: element.id, editingId: null };
 		}
 		case "addText": {
-			const added = action.specs.map((spec) => placeText(spec, action.page));
+			// a combination moves as one
+			const groupId = action.specs.length > 1 ? crypto.randomUUID() : undefined;
+			const added = action.specs.map((spec) => ({ ...placeText(spec, action.page), groupId }));
 			return {
 				...state,
 				elements: [...state.elements, ...added],
@@ -243,24 +336,69 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 			};
 		case "edit":
 			return { ...state, editingId: action.id, selectedId: action.id ?? state.selectedId };
-		case "update":
+		case "update": {
+			const target = state.elements.find((e) => e.id === action.id);
+			if (!target) return state;
+			const { x = target.x, y = target.y, width } = action.patch;
+			// a move takes the group along; a resize, which can also set the position, doesn't
+			const isMove = width === undefined && (x !== target.x || y !== target.y);
 			return {
 				...state,
-				elements: state.elements.map((e) => (e.id === action.id ? patchElement(e, action.patch) : e)),
+				elements: state.elements.map((e) => {
+					if (e.id === target.id) return patchElement(e, action.patch);
+					return isMove && !e.isLocked && isGroupedWith(e, target)
+						? { ...e, x: e.x + x - target.x, y: e.y + y - target.y }
+						: e;
+				}),
 			};
-		case "remove":
+		}
+		case "toggleGrouped": {
+			const selected = state.elements.find((e) => e.id === state.selectedId);
+			const target = state.elements.find((e) => e.id === action.id);
+			if (!target || target === selected) return state;
+			if (!selected) return { ...state, selectedId: target.id, editingId: null };
+			if (isGroupedWith(target, selected)) {
+				return {
+					...state,
+					elements: state.elements.map((e) => (e === target ? { ...e, groupId: undefined } : e)),
+				};
+			}
+			const groupId = selected.groupId ?? crypto.randomUUID();
+			return {
+				...state,
+				// the target's own group comes along
+				elements: state.elements.map((e) =>
+					e === selected || e === target || isGroupedWith(e, target) ? { ...e, groupId } : e,
+				),
+			};
+		}
+		case "ungroup": {
+			const target = state.elements.find((e) => e.id === action.id);
+			if (!target) return state;
+			return {
+				...state,
+				elements: state.elements.map((e) =>
+					e === target || isGroupedWith(e, target) ? { ...e, groupId: undefined } : e,
+				),
+			};
+		}
+		case "remove": {
+			const target = state.elements.find((e) => e.id === action.id);
+			if (!target || isRequiredElement(state.elements, target)) return state;
 			return {
 				...state,
 				elements: state.elements.filter((e) => e.id !== action.id),
 				selectedId: state.selectedId === action.id ? null : state.selectedId,
 				editingId: state.editingId === action.id ? null : state.editingId,
 			};
+		}
 		case "duplicate": {
 			const source = state.elements.find((e) => e.id === action.id);
 			if (!source) return state;
 			const copy = {
 				...source,
 				id: crypto.randomUUID(),
+				groupId: undefined,
 				x: source.x + DUPLICATE_OFFSET,
 				y: source.y + DUPLICATE_OFFSET,
 			};
@@ -270,6 +408,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 			const index = state.elements.findIndex((e) => e.id === action.id);
 			if (index === -1) return state;
 			const to = action.direction === "forward" ? index + 1 : index - 1;
+			if (to < 0 || to >= state.elements.length) return state;
 			return { ...state, elements: move(state.elements, index, to) };
 		}
 		case "setOrder": {
@@ -286,9 +425,34 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 				elements: state.elements.map((e) => (e.id === action.id ? { ...e, isLocked: !e.isLocked } : e)),
 				editingId: state.editingId === action.id ? null : state.editingId,
 			};
+		case "setPaper":
+			return {
+				...state,
+				paper: action.paper,
+				elements: resizeBackground(state.elements, action.from, action.to),
+			};
+		case "setDateFormat":
+			return { ...state, dateFormat: action.dateFormat };
+		case "setBackground": {
+			const element = placeBackground(action.upload, action.page);
+			const rest = backgroundOf(state.elements, action.page) ? state.elements.slice(1) : state.elements;
+			return { ...state, elements: [element, ...rest], selectedId: null, editingId: null };
+		}
+		case "setBackgroundColor": {
+			const current = backgroundOf(state.elements, action.page);
+			const background =
+				current && isRecolorable(current.uploadId) ? current : placeBackground(PAGE_COLOR, action.page);
+			const colors = { ...background.colors, [action.original]: action.color };
+			return {
+				...state,
+				elements: [patchElement(background, { colors }), ...state.elements.slice(current ? 1 : 0)],
+			};
+		}
 		case "replaceDocument":
 			return {
 				...state,
+				paper: action.paper,
+				orientation: action.orientation,
 				elements: [...action.elements],
 				customAttributes: [...action.customAttributes],
 				selectedId: null,

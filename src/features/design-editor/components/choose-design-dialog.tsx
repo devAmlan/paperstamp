@@ -1,8 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, RotateCwIcon } from "lucide-react";
 import { motion } from "motion/react";
 import { type ReactElement, useRef, useState } from "react";
+import { LoadMore } from "@/components/shared/load-more";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,8 +22,9 @@ export function ChooseDesignDialog({ trigger }: { trigger: ReactElement }) {
 	const [category, setCategory] = useState<string>(ALL);
 	const scrollRef = useRef<HTMLDivElement>(null);
 	const categories = useQuery(galleryCategoriesQueryOptions);
-	const templates = useQuery(galleryTemplatesQueryOptions);
-	const visible = templates.data?.data.filter((t) => category === ALL || t.category === category) ?? [];
+	const templates = useInfiniteQuery(
+		galleryTemplatesQueryOptions({ category: category === ALL ? undefined : category }),
+	);
 
 	return (
 		<Dialog>
@@ -83,7 +85,7 @@ export function ChooseDesignDialog({ trigger }: { trigger: ReactElement }) {
 							</div>
 							{templates.isPending ? (
 								SKELETON_TILES.map((key) => <Skeleton key={key} className="aspect-[4/3] rounded-xl" />)
-							) : templates.isError ? (
+							) : templates.isLoadingError ? (
 								<div
 									role="alert"
 									className="flex aspect-[4/3] flex-col items-center justify-center gap-3 rounded-xl border p-4 text-center text-sm text-muted-foreground"
@@ -93,14 +95,15 @@ export function ChooseDesignDialog({ trigger }: { trigger: ReactElement }) {
 										<RotateCwIcon /> Try again
 									</Button>
 								</div>
-							) : visible.length === 0 ? (
+							) : templates.data?.length === 0 ? (
 								<p className="flex aspect-[4/3] items-center justify-center rounded-xl border p-4 text-center text-sm text-muted-foreground">
 									No templates in this category yet.
 								</p>
 							) : (
-								visible.map((t) => <GalleryTemplateCard key={t.id} template={t} />)
+								templates.data?.map((t) => <GalleryTemplateCard key={t.id} template={t} />)
 							)}
 						</div>
+						<LoadMore query={templates} />
 					</div>
 				</motion.div>
 			</DialogContent>

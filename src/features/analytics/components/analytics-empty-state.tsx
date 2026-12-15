@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { AnalyticsPreview } from "@/features/analytics/components/analytics-preview";
 
 const FEATURES = [
-	{ lead: "Track how recipients engage", rest: "— from email opens to shares and downloads" },
+	{ lead: "Track how recipients engage", rest: "— from views to shares and downloads" },
 	{ lead: "Compare", rest: "results across your certificate templates" },
 	{ lead: "See who promotes", rest: "your certificates the most and where" },
 ];

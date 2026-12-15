@@ -9,13 +9,22 @@ type CertificateImageProps = {
 	/** width / height of the page, for the placeholder while it renders (A4 landscape by default) */
 	aspectRatio?: string;
 	className?: string;
+	/** for the image itself, e.g. to limit its height */
+	imageClassName?: string;
 };
 
 /** A server-rendered certificate image, with a skeleton while it renders and a message if it fails. */
-export function CertificateImage({ src, alt, aspectRatio = "1123 / 794", className }: CertificateImageProps) {
+export function CertificateImage({
+	src,
+	alt,
+	aspectRatio = "1123 / 794",
+	className,
+	imageClassName,
+}: CertificateImageProps) {
 	const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
 	return (
-		<div className={cn("relative", className)}>
+		// no context menu or drag-out on the preview, so "Save image as…" isn't one click away
+		<div className={cn("relative select-none", className)} onContextMenu={(e) => e.preventDefault()}>
 			{state === "loading" && <Skeleton className="w-full rounded-md" style={{ aspectRatio }} />}
 			{state === "failed" ? (
 				<div
@@ -31,7 +40,8 @@ export function CertificateImage({ src, alt, aspectRatio = "1123 / 794", classNa
 					alt={alt}
 					onLoad={() => setState("loaded")}
 					onError={() => setState("failed")}
-					className={state === "loaded" ? "w-full rounded-md border shadow-sm" : "hidden"}
+					draggable={false}
+					className={state === "loaded" ? cn("w-full rounded-md border shadow-sm", imageClassName) : "hidden"}
 				/>
 			)}
 		</div>
