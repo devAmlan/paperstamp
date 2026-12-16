@@ -1,5 +1,5 @@
 {
-	"name": "certora",
+	"name": "paperstamp",
 	"private": true,
 	"type": "module",
 	"packageManager": "pnpm@12.14.0",
@@ -9,8 +9,8 @@
 	"scripts": {
 		"dev": "turbo run dev",
 		"build": "turbo run build",
-		"preview:web": "turbo run build --filter=@certora/web && pnpm --filter @certora/web run preview",
-		"deploy:web": "turbo run build --filter=@certora/web && pnpm --filter @certora/web run deploy",
+		"preview:web": "turbo run build --filter=@paperstamp/web && pnpm --filter @paperstamp/web run preview",
+		"deploy:web": "turbo run build --filter=@paperstamp/web && pnpm --filter @paperstamp/web run deploy",
 		"typecheck": "turbo run typecheck",
 		"test": "turbo run test",
 		"lint": "turbo run lint",

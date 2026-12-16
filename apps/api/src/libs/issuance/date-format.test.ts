@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { DATE_FORMATS, formatDate } from "@certora/shared/date-format";
+import { DATE_FORMATS, formatDate } from "@paperstamp/shared/date-format";
 import { certificatePlaceholders } from "./placeholders";
 
 test("formats ISO dates and leaves anything else alone", () => {

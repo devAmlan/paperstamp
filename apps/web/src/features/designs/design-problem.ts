@@ -1,4 +1,4 @@
-import { type DesignDocument, hasRecipientName, RECIPIENT_NAME } from "@certora/shared/design-document";
+import { type DesignDocument, hasRecipientName, RECIPIENT_NAME } from "@paperstamp/shared/design-document";
 
 /** What keeps a design from being saved, if anything; the API checks the same. */
 export function designProblem({ name, document }: { name: string; document: DesignDocument }): string | null {

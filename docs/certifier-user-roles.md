@@ -1,6 +1,6 @@
 # Certifier user roles: responsibilities and access
 
-Reference notes on how [Certifier](https://certifier.io) handles team roles, for designing Certora's role model.
+Reference notes on how [Certifier](https://certifier.io) handles team roles, for designing Paperstamp's role model.
 
 Sources:
 

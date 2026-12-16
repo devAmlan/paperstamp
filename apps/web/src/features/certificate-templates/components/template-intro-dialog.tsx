@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { TemplateIllustration } from "@/features/certificate-templates/components/template-illustration";
 
-const STORAGE_KEY = "certora:template-intro-seen";
+const STORAGE_KEY = "paperstamp:template-intro-seen";
 
 function hasSeenIntro() {
 	try {

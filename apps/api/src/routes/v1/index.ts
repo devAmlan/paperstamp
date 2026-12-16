@@ -56,7 +56,7 @@ api.route("/recipients", recipientsApi);
 // Docs must be registered after all routes.
 api.doc("/openapi", {
 	openapi: "3.1.0",
-	info: { title: "Certora API", version: "1.0.0" },
+	info: { title: "Paperstamp API", version: "1.0.0" },
 	servers: [{ url: "/v1" }],
 	tags: [
 		{ name: "auth", description: "Sign up, sign in, sign out and the current user" },

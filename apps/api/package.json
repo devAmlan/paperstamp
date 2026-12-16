@@ -1,5 +1,5 @@
 {
-	"name": "@certora/api",
+	"name": "@paperstamp/api",
 	"version": "0.1.0",
 	"private": true,
 	"type": "module",
@@ -23,7 +23,7 @@
 	},
 	"dependencies": {
 		"@aws-sdk/client-s3": "^3.1180.0",
-		"@certora/shared": "workspace:*",
+		"@paperstamp/shared": "workspace:*",
 		"@fontsource-variable/dancing-script": "^5.3.0",
 		"@fontsource-variable/geist": "^5.3.0",
 		"@fontsource-variable/source-serif-4": "^5.3.1",

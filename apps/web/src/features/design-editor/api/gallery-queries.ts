@@ -6,7 +6,7 @@ import {
 } from "@/features/design-editor/schemas";
 import { apiFetch } from "@/lib/api-client";
 import { flattenPages, nextOffset } from "@/lib/infinite-list";
-import type { Orientation } from "@certora/shared/design-document";
+import type { Orientation } from "@paperstamp/shared/design-document";
 
 /** gallery content only changes when the backend seed runs */
 const GALLERY_STALE_TIME = 10 * 60 * 1000;

@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useUpdateDesign } from "@/features/designs/api/design-mutations";
 import { designProblem } from "@/features/designs/design-problem";
-import type { DesignDocument } from "@certora/shared/design-document";
+import type { DesignDocument } from "@paperstamp/shared/design-document";
 
 /** wait for a pause in editing before saving */
 const AUTOSAVE_DELAY_MS = 1000;

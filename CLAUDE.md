@@ -1,4 +1,4 @@
-# Certora — Certificate Builder
+# Paperstamp — Certificate Builder
 
 Monorepo for a certificate builder (design templates, fill in recipient data, preview, export/issue certificates): the web app, the API and the code they share.
 
@@ -43,9 +43,9 @@ Use **pnpm only**. Never npm/yarn, never commit other lockfiles.
 Turborepo monorepo with pnpm workspaces:
 
 ```
-apps/web/          # @certora/web: this React app; worker/ forwards /v1/* to the API
-apps/api/          # @certora/api: Hono + Node + PostgreSQL + R2. Follow apps/api/CLAUDE.md there
-packages/shared/   # @certora/shared: zod schemas and helpers used by both (no React, no Node)
+apps/web/          # @paperstamp/web: this React app; worker/ forwards /v1/* to the API
+apps/api/          # @paperstamp/api: Hono + Node + PostgreSQL + R2. Follow apps/api/CLAUDE.md there
+packages/shared/   # @paperstamp/shared: zod schemas and helpers used by both (no React, no Node)
 ```
 
 Paths below such as `src/` and `@/` are relative to `apps/web` unless they say otherwise.
@@ -78,7 +78,7 @@ apps/web/src/
 
 - Routes are thin: they load data and compose feature components. Logic lives in `features/*`.
 - A feature may import from `components/`, `lib/`, `hooks/`. Features must **not** import from each other's internals; share through `components/shared` or `lib`.
-- `apps/api` must never be imported by client code. Client ↔ server communication goes through the API layer only (typed fetchers in `features/*/api`). Shared types/zod schemas go in `packages/shared`, imported as `@certora/shared/<file>`.
+- `apps/api` must never be imported by client code. Client ↔ server communication goes through the API layer only (typed fetchers in `features/*/api`). Shared types/zod schemas go in `packages/shared`, imported as `@paperstamp/shared/<file>`.
 - Use the `@/` alias for `src/` imports. No deep relative paths (`../../..`).
 
 ## TypeScript

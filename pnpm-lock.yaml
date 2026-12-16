@@ -178,9 +178,6 @@ importers:
       '@aws-sdk/client-s3':
         specifier: ^3.1180.0
         version: 3.1190.0
-      '@certora/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@fontsource-variable/dancing-script':
         specifier: ^5.3.0
         version: 5.3.0
@@ -202,6 +199,9 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.10.0
         version: 1.10.0
+      '@paperstamp/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@scalar/hono-api-reference':
         specifier: ^0.12.26
         version: 0.12.31(hono@4.13.27)
@@ -266,9 +266,6 @@ importers:
       '@base-ui/react':
         specifier: ^1.9.0
         version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@certora/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@fontsource-variable/dancing-script':
         specifier: ^5.3.0
         version: 5.3.0
@@ -284,6 +281,9 @@ importers:
       '@hookform/resolvers':
         specifier: ^7.0.9
         version: 7.0.9(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
+      '@paperstamp/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))

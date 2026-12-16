@@ -31,7 +31,7 @@ import { useSession } from "@/hooks/use-session";
 import { isApiError } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import type { Orientation } from "@certora/shared/design-document";
+import type { Orientation } from "@paperstamp/shared/design-document";
 
 export type PaperSize = "a4" | "letter";
 

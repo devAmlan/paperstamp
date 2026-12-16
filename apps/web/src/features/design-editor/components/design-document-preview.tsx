@@ -3,7 +3,7 @@ import { DesignPageView } from "@/features/design-editor/components/design-page-
 import { fromDesignDocument, pagePixels } from "@/features/design-editor/design-document";
 import { resolvePlaceholders, samplePreviewData, usedAttributes } from "@/features/design-editor/preview-data";
 import { useSession } from "@/hooks/use-session";
-import type { DesignDocument } from "@certora/shared/design-document";
+import type { DesignDocument } from "@paperstamp/shared/design-document";
 
 type DesignDocumentPreviewProps = { document: DesignDocument; className?: string };
 

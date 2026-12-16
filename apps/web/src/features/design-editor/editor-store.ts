@@ -1,8 +1,8 @@
 import type { Attribute } from "@/features/design-editor/attributes";
 import type { PaperSize } from "@/features/design-editor/components/editor-canvas";
 import { artworkUrl, isRecolorable, PAGE_COLOR } from "@/features/design-editor/element-catalog";
-import type { DateFormat } from "@certora/shared/date-format";
-import { hasRecipientName, type Orientation } from "@certora/shared/design-document";
+import type { DateFormat } from "@paperstamp/shared/date-format";
+import { hasRecipientName, type Orientation } from "@paperstamp/shared/design-document";
 
 /** an image to place: an upload (`asset:<uuid>`, served by the API) or built-in artwork */
 export type Upload = {

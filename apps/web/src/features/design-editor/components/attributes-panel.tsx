@@ -10,7 +10,7 @@ import {
 	BUILT_IN_ATTRIBUTES,
 } from "@/features/design-editor/attributes";
 import { AddCustomAttributeDialog } from "@/features/design-editor/components/add-custom-attribute-dialog";
-import { DATE_FORMATS, type DateFormat, formatDate } from "@certora/shared/date-format";
+import { DATE_FORMATS, type DateFormat, formatDate } from "@paperstamp/shared/date-format";
 
 /** shown in each format; day and month can't be mixed up */
 const EXAMPLE_DATE = "2026-12-31";

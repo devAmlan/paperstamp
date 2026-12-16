@@ -1,4 +1,4 @@
-import { type DateFormat, DEFAULT_DATE_FORMAT, formatDate } from "@certora/shared/date-format";
+import { type DateFormat, DEFAULT_DATE_FORMAT, formatDate } from "@paperstamp/shared/date-format";
 
 function publicAppUrl(): string {
 	const url = process.env.PUBLIC_APP_URL;

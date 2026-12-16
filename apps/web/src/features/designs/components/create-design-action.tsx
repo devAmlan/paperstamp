@@ -15,7 +15,7 @@ import { useCreateDesign } from "@/features/designs/api/design-mutations";
 import { designProblem } from "@/features/designs/design-problem";
 import type { Design } from "@/features/designs/schemas";
 import { isApiError } from "@/lib/api-client";
-import type { DesignDocument } from "@certora/shared/design-document";
+import type { DesignDocument } from "@paperstamp/shared/design-document";
 
 type CreateDesignActionProps = {
 	workspaceId: string;

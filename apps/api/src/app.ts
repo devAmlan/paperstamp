@@ -24,7 +24,7 @@ app.use(
 app.use(requestId());
 app.use(logger());
 app.use(prettyJSON());
-app.use(httpInstrumentationMiddleware({ serviceName: "certora-backend" }));
+app.use(httpInstrumentationMiddleware({ serviceName: "paperstamp-backend" }));
 
 app.onError(handleError);
 // unknown routes get the standard error JSON, not Hono's plain-text "404 Not Found"

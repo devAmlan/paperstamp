@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { designKeys } from "@/features/designs/api/design-queries";
 import { type Design, type DesignKind, designSchema } from "@/features/designs/schemas";
 import { apiFetch } from "@/lib/api-client";
-import type { DesignDocument } from "@certora/shared/design-document";
+import type { DesignDocument } from "@paperstamp/shared/design-document";
 
 export type CreateDesignValues = { name: string; kind: DesignKind; document: DesignDocument };
 export type UpdateDesignValues = Partial<CreateDesignValues> & { isPrivate?: boolean };

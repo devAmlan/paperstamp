@@ -1,5 +1,5 @@
-import { DATE_FORMATS, DEFAULT_DATE_FORMAT } from "@certora/shared/date-format";
 import { z } from "@hono/zod-openapi";
+import { DATE_FORMATS, DEFAULT_DATE_FORMAT } from "@paperstamp/shared/date-format";
 import { googleFontOf } from "@/libs/fonts";
 
 export const DESIGN_KINDS = [

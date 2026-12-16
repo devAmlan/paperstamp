@@ -22,7 +22,7 @@ import {
 	usedAttributes,
 } from "@/features/design-editor/preview-data";
 import { useSession } from "@/hooks/use-session";
-import type { DateFormat } from "@certora/shared/date-format";
+import type { DateFormat } from "@paperstamp/shared/date-format";
 
 type PreviewDialogProps = {
 	elements: readonly EditorElement[];
