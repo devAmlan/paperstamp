@@ -1,75 +1,37 @@
-# React + TypeScript + Vite
+# Certora
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Certificate builder: design templates, issue certificates and verify them publicly.
 
-Currently, two official plugins are available:
+| Path | What it is |
+|---|---|
+| `apps/web` | React app (Vite), served by a Cloudflare Worker |
+| `apps/api` | Node.js API (Hono, Drizzle, PostgreSQL, R2); contract in `apps/api/API.md` |
+| `packages/shared` | Zod schemas and helpers used by both |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run locally
 
-## React Compiler
+Needs Node 22+, pnpm, Docker and Chrome.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+pnpm install
+pnpm services:up                                   # Postgres and an S3-compatible store
+cp apps/web/.env.example apps/web/.env             # VITE_API_URL=http://localhost:1338
+cp apps/api/.env.example apps/api/.env.development # then set BETTER_AUTH_SECRET
+pnpm --filter @certora/api run db:migrate
+pnpm --filter @certora/api run seed:gallery
+pnpm dev                                           # web on :5173, API on :1338
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## Commands
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+pnpm build       # build everything
+pnpm typecheck
+pnpm check       # Biome: format and lint
+pnpm lint        # ESLint for apps/web/src
+pnpm test        # API tests; need Bun, the local services, and Redis for the cache tests
 ```
+
+Run one package with `--filter`, e.g. `pnpm turbo run build --filter=@certora/web`.
+
+See [docs/deployment.md](docs/deployment.md) to deploy.
