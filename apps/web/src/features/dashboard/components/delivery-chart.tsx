@@ -17,7 +17,7 @@ import { useSession } from "@/hooks/use-session";
 import { dashboardStatsQueryOptions } from "@/lib/workspace";
 
 const chartConfig = {
-	issued: { label: "Issued", color: "var(--primary)" },
+	issued: { label: "Issued", color: "var(--primary-strong)" },
 	downloaded: { label: "Downloaded", color: "var(--color-emerald-500)" },
 } satisfies ChartConfig;
 
@@ -109,7 +109,7 @@ function DeliveryChartEmpty() {
 					<div className="absolute inset-x-0 top-2/3 border-t border-dashed" />
 					{PREVIEW_BARS.map(([issued, downloaded], i) => (
 						<div key={months[i]} className="flex h-full flex-1 items-end justify-center gap-1">
-							<div className="w-full max-w-5 rounded-t-sm bg-primary/10" style={{ height: `${issued}%` }} />
+							<div className="w-full max-w-5 rounded-t-sm bg-primary/30" style={{ height: `${issued}%` }} />
 							<div className="w-full max-w-5 rounded-t-sm bg-emerald-500/10" style={{ height: `${downloaded}%` }} />
 						</div>
 					))}
@@ -136,7 +136,7 @@ function DeliveryChartEmpty() {
 				</div>
 				<div className="flex items-center gap-4 text-muted-foreground text-xs">
 					<span className="flex items-center gap-1.5">
-						<span className="size-2 rounded-full bg-primary" /> Issued
+						<span className="size-2 rounded-full bg-primary-strong" /> Issued
 					</span>
 					<span className="flex items-center gap-1.5">
 						<span className="size-2 rounded-full bg-emerald-500" /> Downloaded

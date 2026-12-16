@@ -15,7 +15,7 @@ export function ElementTile({ item, onAdd, className }: ElementTileProps) {
 			title={item.label}
 			onClick={() => onAdd(item)}
 			className={cn(
-				"flex aspect-[6/5] items-center justify-center rounded-xl border bg-background p-4 transition-colors outline-none hover:border-primary/60 hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring",
+				"flex aspect-[6/5] items-center justify-center rounded-xl border bg-paper p-4 transition-colors outline-none hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring",
 				className,
 			)}
 		>

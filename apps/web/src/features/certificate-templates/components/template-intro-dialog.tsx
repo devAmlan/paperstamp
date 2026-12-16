@@ -50,7 +50,7 @@ export function TemplateIntroDialog() {
 						</DialogDescription>
 						<Button onClick={() => handleOpenChange(false)}>Got It, Thanks!</Button>
 					</div>
-					<div className="hidden items-center justify-center bg-primary/5 p-8 md:flex">
+					<div className="hidden items-center justify-center bg-primary/15 p-8 md:flex">
 						<TemplateIllustration className="w-full max-w-sm" />
 					</div>
 				</motion.div>

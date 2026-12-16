@@ -253,7 +253,7 @@ function JobProgress({ issuance, workspaceId }: IssuancePreviewProps) {
 							aria-valuenow={percent}
 							className="h-2 overflow-hidden rounded-full bg-muted"
 						>
-							<div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${percent}%` }} />
+							<div className="h-full rounded-full bg-primary-strong transition-[width]" style={{ width: `${percent}%` }} />
 						</div>
 						<p className="text-sm text-muted-foreground">
 							{processed} of {total} done. You can leave this page; this continues in the background.

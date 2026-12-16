@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 const SAMPLE_ROWS: { icon: ReactNode; iconClass: string; width: string }[] = [
 	{ icon: <ClockIcon />, iconClass: "bg-warning/15 text-warning", width: "w-56" },
 	{ icon: <BadgeCheckIcon />, iconClass: "bg-success/15 text-success", width: "w-44" },
-	{ icon: <SendIcon />, iconClass: "bg-primary/10 text-primary", width: "w-64" },
+	{ icon: <SendIcon />, iconClass: "bg-primary/30 text-primary", width: "w-64" },
 ];
 
 /** Recent Activity before anything has happened in the workspace. */
@@ -55,7 +55,7 @@ export function ActivityEmptyState() {
 const PREVIEW_ENTRIES: { icon: ReactNode; iconClass: string; text: ReactNode; when: string; hasActions?: boolean }[] = [
 	{
 		icon: <SendIcon />,
-		iconClass: "bg-primary/10 text-primary",
+		iconClass: "bg-primary/30 text-primary",
 		text: (
 			<>
 				<strong className="font-medium">You</strong> issued 24 certificates

@@ -93,7 +93,7 @@ export function EngagementChart({ overview }: { overview: AnalyticsOverview | un
 				<CardContent>
 					{overview ? (
 						<ChartContainer
-							config={{ [metric.key]: { label: metric.label, color: "var(--primary)" } }}
+							config={{ [metric.key]: { label: metric.label, color: "var(--primary-strong)" } }}
 							className="aspect-auto h-72 w-full"
 						>
 							<BarChart data={overview.series} margin={{ left: -16, right: 8 }}>
@@ -117,7 +117,7 @@ export function EngagementChart({ overview }: { overview: AnalyticsOverview | un
 										/>
 									}
 								/>
-								<Bar dataKey={metric.key} fill="var(--primary)" radius={[4, 4, 0, 0]} maxBarSize={24} />
+								<Bar dataKey={metric.key} fill="var(--primary-strong)" radius={[4, 4, 0, 0]} maxBarSize={24} />
 							</BarChart>
 						</ChartContainer>
 					) : (

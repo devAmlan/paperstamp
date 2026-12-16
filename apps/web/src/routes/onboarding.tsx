@@ -1,5 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import { BrandingStep } from "@/features/onboarding/components/branding-step";
 import { NextSteps } from "@/features/onboarding/components/next-steps";
 import { OnboardingLayout } from "@/features/onboarding/components/onboarding-layout";
 import { SupportEmailStep } from "@/features/onboarding/components/support-email-step";
@@ -38,6 +39,10 @@ const STEP_COPY: Record<OnboardingStep, { title: string; description: string }> 
 	workspace: {
 		title: "Name your workspace",
 		description: "Your workspace holds your designs, certificate templates and recipients.",
+	},
+	branding: {
+		title: "Add your branding",
+		description: "Your logo and color appear on the public page where recipients view their certificates.",
 	},
 	"support-email": {
 		title: "Where can recipients reach you?",
@@ -99,6 +104,14 @@ function OnboardingStepContent({
 				<WorkspaceNameStep
 					currentName={workspace.name}
 					defaultName={isGeneratedWorkspaceName(workspace.name, userName) ? "" : workspace.name}
+					onDone={() => onStepChange("branding")}
+				/>
+			);
+		case "branding":
+			return (
+				<BrandingStep
+					workspaceId={workspace.id}
+					onBack={() => onStepChange("workspace")}
 					onDone={() => onStepChange("support-email")}
 				/>
 			);
@@ -107,7 +120,7 @@ function OnboardingStepContent({
 				<SupportEmailStep
 					currentEmail={workspace.supportEmail}
 					userEmail={userEmail}
-					onBack={() => onStepChange("workspace")}
+					onBack={() => onStepChange("branding")}
 					onDone={() => onStepChange("next-steps")}
 				/>
 			);

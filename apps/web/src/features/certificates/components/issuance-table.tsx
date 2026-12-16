@@ -130,7 +130,7 @@ function ColumnHead({ column, issuance, disabled, onMap, onRename, onRemove }: C
 				>
 					<SelectTrigger
 						aria-label={`Attribute for ${column.title}`}
-						className={cn("w-full font-normal", column.attribute === null && "border-amber-400")}
+						className={cn("w-full font-normal", column.attribute === null && "border-amber-500/60")}
 					>
 						<SelectValue placeholder="Map an attribute">{(v: string | null) => (v ? labelOf(v) : null)}</SelectValue>
 					</SelectTrigger>
@@ -178,7 +178,7 @@ function Cell({ label, value, disabled, onSave }: CellProps) {
 function RowStatus({ row, columns }: { row: IssuanceRow; columns: IssuanceColumn[] }) {
 	if (row.isValid) {
 		return (
-			<Badge variant="outline" className="border-emerald-300 text-emerald-700">
+			<Badge variant="outline" className="border-emerald-500/40 text-emerald-300">
 				<CircleCheckIcon /> Valid
 			</Badge>
 		);
@@ -188,7 +188,7 @@ function RowStatus({ row, columns }: { row: IssuanceRow; columns: IssuanceColumn
 		<Tooltip>
 			<TooltipTrigger
 				render={
-					<Badge variant="outline" className="cursor-help border-amber-300 text-amber-700">
+					<Badge variant="outline" className="cursor-help border-amber-500/40 text-amber-300">
 						<TriangleAlertIcon /> {row.errors.length} {row.errors.length === 1 ? "issue" : "issues"}
 					</Badge>
 				}
@@ -251,7 +251,7 @@ export function IssuanceTable({ issuance, workspaceId }: IssuanceTableProps) {
 						<span className="text-muted-foreground">
 							{" "}
 							· {issuance.validRowCount} ready
-							{invalid > 0 && <span className="text-amber-700"> · {invalid} need attention</span>}
+							{invalid > 0 && <span className="text-amber-300"> · {invalid} need attention</span>}
 						</span>
 					)}
 				</span>

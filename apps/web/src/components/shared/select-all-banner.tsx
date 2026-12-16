@@ -33,7 +33,7 @@ export function SelectAllBanner({
 	return (
 		<div
 			role="status"
-			className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-b bg-primary/5 px-6 py-2.5 text-sm"
+			className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-b bg-primary/15 px-6 py-2.5 text-sm"
 		>
 			{allCount !== null ? (
 				<>

@@ -74,7 +74,7 @@ export function UploadGrid({ usedUploadIds, onUse, itemLabel, className }: Uploa
 							title={upload.name}
 							onClick={() => onUse(upload)}
 							className={cn(
-								"flex aspect-[4/3] w-full items-center justify-center rounded-lg border bg-muted/30 p-2 transition-colors outline-none hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring",
+								"flex aspect-[4/3] w-full items-center justify-center rounded-lg border bg-paper p-2 transition-colors outline-none hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring",
 								usedUploadIds.has(upload.id) && "border-primary",
 							)}
 						>

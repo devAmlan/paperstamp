@@ -33,7 +33,7 @@ export function UsageMeter({ workspaceId }: UsageMeterProps) {
 				aria-valuenow={Math.round(percentUsed)}
 				className="h-2 overflow-hidden rounded-full bg-border"
 			>
-				<div className="h-full rounded-full bg-primary" style={{ width: `${percentUsed}%` }} />
+				<div className="h-full rounded-full bg-primary-strong" style={{ width: `${percentUsed}%` }} />
 			</div>
 		</div>
 	);

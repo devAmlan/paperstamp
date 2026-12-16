@@ -153,7 +153,7 @@ export function AttachDesignDialog({ trigger, attachedIds, onAttach }: AttachDes
 												className={cn(
 													"flex flex-col overflow-hidden rounded-xl border transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring",
 													d.isPrivate ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-muted/30",
-													isSelected && "border-primary bg-primary/5 hover:bg-primary/5",
+													isSelected && "border-primary bg-primary/15 hover:bg-primary/15",
 												)}
 											>
 												<div aria-hidden className="aspect-[4/3] overflow-hidden border-b bg-muted/40">

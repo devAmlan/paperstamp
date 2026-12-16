@@ -57,7 +57,7 @@ export function LayerRow({ element, isSelected, dispatch }: LayerRowProps) {
 				aria-label={`Select ${name}`}
 				aria-pressed={isSelected}
 				onClick={() => dispatch({ type: "select", id: element.id })}
-				className="flex h-full min-w-0 flex-1 items-center justify-center overflow-hidden rounded-md px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				className="flex h-full min-w-0 flex-1 items-center justify-center overflow-hidden rounded-md bg-paper px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			>
 				{element.kind === "image" ? (
 					<img src={element.src} alt="" className="max-h-12 max-w-full object-contain" />

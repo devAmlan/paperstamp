@@ -241,8 +241,8 @@ export function EditorCanvas({
 						if (e.target === e.currentTarget) dispatch({ type: "select", id: null });
 					}}
 					className={cn(
-						"@container relative isolate mx-auto border bg-background shadow-sm",
-						guides.isOnPageLine && "ring-2 ring-primary/60",
+						"@container relative isolate mx-auto border bg-paper shadow-sm",
+						guides.isOnPageLine && "ring-2 ring-canvas-selection/60",
 					)}
 					style={{ width, aspectRatio: ratio }}
 				>

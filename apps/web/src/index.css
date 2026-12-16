@@ -40,6 +40,12 @@
     --color-secondary: var(--secondary);
     --color-primary-foreground: var(--primary-foreground);
     --color-primary: var(--primary);
+    /* lime is too pale for text, lines and small marks on white: those use the strong shade */
+    --color-primary-strong: var(--primary-strong);
+    --text-color-primary: var(--primary-strong);
+    --border-color-primary: var(--primary-strong);
+    --ring-color-primary: var(--primary-strong);
+    --stroke-primary: var(--primary-strong);
     --color-popover-foreground: var(--popover-foreground);
     --color-popover: var(--popover);
     --color-card-foreground: var(--card-foreground);
@@ -47,6 +53,8 @@
     --color-foreground: var(--foreground);
     --color-background: var(--background);
     --color-scrim: var(--scrim);
+    --color-paper: var(--paper);
+    --color-canvas-selection: var(--canvas-selection);
     --color-warning: var(--warning);
     --color-success: var(--success);
     --radius-sm: calc(var(--radius) * 0.6);
@@ -59,6 +67,10 @@
 }
 
 :root {
+    /* certificates are printed on white, so their pages and artwork stay white in dark mode */
+    --paper: oklch(1 0 0);
+    /* selection on the design canvas: visible on both white and dark artwork */
+    --canvas-selection: #6b8e00;
     --background: oklch(1 0 0);
     --scrim: oklch(0.2 0 0 / 70%);
     --warning: oklch(0.77 0.16 70);
@@ -68,8 +80,9 @@
     --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
-    --primary: #4f39f6;
-    --primary-foreground: #ffffff;
+    --primary: #d4f24a;
+    --primary-foreground: #14160f;
+    --primary-strong: #14160f;
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.97 0 0);
@@ -97,39 +110,42 @@
 }
 
 .dark {
+    color-scheme: dark;
+    /* surfaces get lighter the closer they are: page, sidebar, card, popover/dialog, muted */
     --background: oklch(0.145 0 0);
     --scrim: oklch(0 0 0 / 75%);
     --warning: oklch(0.82 0.15 75);
     --success: oklch(0.7 0.14 160);
     --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
+    --card: oklch(0.225 0 0);
     --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
+    --popover: oklch(0.27 0 0);
     --popover-foreground: oklch(0.985 0 0);
-    --primary: #4f39f6;
-    --primary-foreground: #ffffff;
-    --secondary: oklch(0.269 0 0);
+    --primary: #d4f24a;
+    --primary-foreground: #14160f;
+    --primary-strong: #d4f24a;
+    --secondary: oklch(0.34 0 0);
     --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
+    --muted: oklch(0.34 0 0);
+    --muted-foreground: oklch(0.77 0 0);
+    --accent: oklch(0.34 0 0);
     --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
+    --border: oklch(1 0 0 / 16%);
+    --input: oklch(1 0 0 / 22%);
     --ring: oklch(0.556 0 0);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
+    --sidebar: oklch(0.185 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: oklch(0.29 0 0);
     --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-border: oklch(1 0 0 / 14%);
     --sidebar-ring: oklch(0.556 0 0);
 }
 

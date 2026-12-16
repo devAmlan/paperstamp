@@ -17,7 +17,7 @@ import { formatRelativeTime } from "@/lib/format-date";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<Activity["type"], { icon: ReactNode; className: string }> = {
-	issued: { icon: <SendIcon />, className: "bg-primary/10 text-primary" },
+	issued: { icon: <SendIcon />, className: "bg-primary/30 text-primary" },
 	submitted_for_approval: { icon: <ClockIcon />, className: "bg-warning/15 text-warning" },
 	resubmitted: { icon: <ClockIcon />, className: "bg-warning/15 text-warning" },
 	unapproved: { icon: <Undo2Icon />, className: "bg-warning/15 text-warning" },
@@ -119,9 +119,9 @@ export function ActivityItem({
 	}
 
 	return (
-		<li className={cn("relative flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center", isUnread && "bg-primary/5")}>
+		<li className={cn("relative flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center", isUnread && "bg-primary/15")}>
 			{isUnread && (
-				<span className="absolute top-1/2 left-2 size-1.5 -translate-y-1/2 rounded-full bg-primary">
+				<span className="absolute top-1/2 left-2 size-1.5 -translate-y-1/2 rounded-full bg-primary-strong">
 					<span className="sr-only">New</span>
 				</span>
 			)}

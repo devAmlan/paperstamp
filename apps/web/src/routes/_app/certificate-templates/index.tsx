@@ -46,7 +46,7 @@ function CertificateTemplatesPage() {
 						tabIndex={0}
 						className="ml-auto inline-flex cursor-not-allowed rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
-						<Button variant="outline" className="text-purple-600" disabled>
+						<Button variant="outline" className="text-purple-400" disabled>
 							<SparklesIcon /> Generate with AI
 						</Button>
 					</TooltipTrigger>

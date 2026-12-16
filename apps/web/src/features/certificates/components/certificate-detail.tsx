@@ -199,7 +199,7 @@ export function CertificateDetail({ certificate, code, version }: CertificateDet
 					{state === "issued" && (
 						<p
 							role="status"
-							className="flex items-center gap-2 self-start rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm"
+							className="flex items-center gap-2 self-start rounded-md border border-primary/30 bg-primary/15 px-3 py-2 text-sm"
 						>
 							<InfoIcon className="size-4 shrink-0 text-primary" />
 							This certificate is issued. Changes will be live upon saving.

@@ -18,7 +18,7 @@ export function NextStepDialog({ open, onOpenChange }: { open: boolean; onOpenCh
 					<div className="flex flex-col items-start justify-center gap-4 p-10 py-16">
 						<Badge variant="outline">Next Step</Badge>
 						<DialogTitle className="text-2xl font-semibold">
-							Create a <span className="rounded bg-primary/15 px-1">Certificate Template</span> now!
+							Create a <span className="rounded bg-primary/40 px-1">Certificate Template</span> now!
 						</DialogTitle>
 						<DialogDescription className="text-base leading-relaxed text-foreground/80">
 							Publish your draft from Design Templates, then turn it into a{" "}
@@ -34,7 +34,7 @@ export function NextStepDialog({ open, onOpenChange }: { open: boolean; onOpenCh
 							</Button>
 						</div>
 					</div>
-					<div className="hidden items-center justify-center bg-primary/5 p-8 md:flex">
+					<div className="hidden items-center justify-center bg-primary/15 p-8 md:flex">
 						<CertificateIllustration className="w-full max-w-sm" />
 					</div>
 				</motion.div>

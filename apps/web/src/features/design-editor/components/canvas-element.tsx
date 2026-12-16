@@ -301,8 +301,8 @@ export function CanvasElement({
 					!isLocked && "pointer-events-auto",
 					fixedHeight !== undefined && "h-full",
 					isEditing ? "cursor-text" : "cursor-move",
-					!isSelected && "hover:ring-1 hover:ring-primary/50",
-					isOutlined && !isSelected && "ring-1 ring-primary/50",
+					!isSelected && "hover:ring-1 hover:ring-canvas-selection/50",
+					isOutlined && !isSelected && "ring-1 ring-canvas-selection/50",
 				)}
 				// dynamic: user-set rotation
 				style={{ transform: `rotate(${element.rotation}deg)` }}
@@ -331,7 +331,7 @@ export function CanvasElement({
 			{/* apart from the element, so that elements in front of it don't cover these */}
 			{isSelected && (
 				<div
-					className={cn("absolute inset-0 z-10 ring-2", hasAttribute ? "bg-success/10 ring-success" : "ring-primary")}
+					className={cn("absolute inset-0 z-10 ring-2", hasAttribute ? "bg-success/10 ring-success" : "ring-canvas-selection")}
 					// dynamic: user-set rotation
 					style={{ transform: `rotate(${element.rotation}deg)` }}
 				>
@@ -346,7 +346,7 @@ export function CanvasElement({
 								onMouseDown={(e) => e.preventDefault()}
 								{...dragHandlers}
 								className={cn(
-									"pointer-events-auto absolute size-3 touch-none rounded-full border-2 border-primary bg-background",
+									"pointer-events-auto absolute size-3 touch-none rounded-full border-2 border-canvas-selection bg-paper",
 									isMoving && "opacity-0",
 									c.className,
 								)}

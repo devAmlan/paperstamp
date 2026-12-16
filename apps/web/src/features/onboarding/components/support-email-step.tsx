@@ -55,7 +55,7 @@ export function SupportEmailStep({ currentEmail, userEmail, onBack, onDone }: Su
 							type="button"
 							variant="link"
 							size="sm"
-							className="h-auto px-0"
+							className="h-auto px-0 normal-case"
 							onClick={() =>
 								setValue("supportEmail", userEmail, { shouldDirty: true, shouldValidate: true })
 							}

@@ -12,7 +12,8 @@ export function IssuerMark({ name, logoUrl, color }: IssuerMarkProps) {
 	return (
 		<>
 			{logoUrl ? (
-				<img src={logoUrl} alt="" className="max-h-8 max-w-32 shrink-0 object-contain" />
+				// on white: most logos are made for light pages
+				<img src={logoUrl} alt="" className="max-h-10 max-w-32 shrink-0 rounded-md bg-paper p-1 object-contain" />
 			) : (
 				<span
 					aria-hidden

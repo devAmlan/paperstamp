@@ -1,5 +1,5 @@
 import { CheckIcon, ChevronsUpDownIcon, LoaderCircleIcon, PlusIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { TeamLogo } from "@/components/team-logo";
 import { toast } from "@/lib/toast";
 import {
 	DropdownMenu,
@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 type Team = {
 	id: string;
 	name: string;
-	logo: ReactNode;
+	logoUrl: string | null;
 	plan: string;
 };
 
@@ -55,9 +55,11 @@ export function TeamSwitcher({ teams, activeTeamId }: TeamSwitcherProps) {
 							/>
 						}
 					>
-						<div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-							{activeTeam.logo}
-						</div>
+						<TeamLogo
+							logoUrl={activeTeam.logoUrl}
+							className="size-8 rounded-lg"
+							placeholderClassName="bg-sidebar-primary text-sidebar-primary-foreground"
+						/>
 						<div className="grid flex-1 text-left text-sm leading-tight">
 							<span className="truncate font-medium">{activeTeam.name}</span>
 							<span className="truncate text-xs">{activeTeam.plan}</span>
@@ -84,9 +86,7 @@ export function TeamSwitcher({ teams, activeTeamId }: TeamSwitcherProps) {
 										onClick={() => handleSelectTeam(team.id)}
 										className={cn("gap-2 p-2", isActive && "bg-accent text-primary")}
 									>
-										<div className="flex size-6 items-center justify-center rounded-md border">
-											{team.logo}
-										</div>
+										<TeamLogo logoUrl={team.logoUrl} className="size-6 rounded-md border" />
 										<span className="truncate">{team.name}</span>
 										{isActive && <CheckIcon className="ml-auto" />}
 									</DropdownMenuItem>

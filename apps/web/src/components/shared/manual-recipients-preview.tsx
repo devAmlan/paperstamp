@@ -2,7 +2,7 @@ import { CheckIcon, PlusIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ROWS = [
-	{ id: "a", initials: "AK", avatarClass: "bg-primary/15 text-primary" },
+	{ id: "a", initials: "AK", avatarClass: "bg-primary/40 text-primary" },
 	{ id: "b", initials: "MR", avatarClass: "bg-success/20 text-success" },
 	{ id: "c", initials: "JS", avatarClass: "bg-warning/25 text-foreground/70" },
 ] as const;

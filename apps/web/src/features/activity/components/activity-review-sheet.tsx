@@ -268,7 +268,7 @@ function ReviewBody({ activityId, ticked, onTickedChange }: ReviewBodyProps) {
 												aria-pressed={isHighlighted}
 												aria-label={`Preview ${c.name}`}
 												onClick={() => setHighlightedId(c.id)}
-												className="rounded-sm text-left hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+												className="rounded-sm text-left hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 											>
 												{c.name}
 											</button>

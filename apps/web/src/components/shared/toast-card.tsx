@@ -13,6 +13,9 @@ const ICONS: Record<ToastType, { icon: typeof InfoIcon; className: string }> = {
 	warning: { icon: TriangleAlertIcon, className: "text-warning" },
 };
 
+/** a small sideways shake, so an error stands out from other toasts */
+const ERROR_SHAKE_X = [0, -5, 5, -3, 3, 0];
+
 type ToastCardProps = { toast: ToastItem };
 
 /** One toast, styled like the table's selection action bar. Pauses while hovered or focused. */
@@ -32,9 +35,15 @@ export function ToastCard({ toast }: ToastCardProps) {
 			layout
 			role={toast.type === "error" ? "alert" : "status"}
 			initial={{ opacity: 0, y: 16 }}
-			animate={{ opacity: 1, y: 0 }}
-			exit={{ opacity: 0, y: 16 }}
-			transition={{ type: "spring", bounce: 0.1, duration: 0.25 }}
+			animate={{ opacity: 1, y: 0, x: toast.type === "error" ? ERROR_SHAKE_X : 0 }}
+			// x is here so an error that returns mid-exit shakes again
+			exit={{ opacity: 0, y: 16, x: 0 }}
+			transition={{
+				type: "spring",
+				bounce: 0.1,
+				duration: 0.25,
+				x: { type: "tween", ease: "easeInOut", duration: 0.3, delay: 0.1 },
+			}}
 			onMouseEnter={() => setIsPaused(true)}
 			onMouseLeave={() => setIsPaused(false)}
 			onFocus={() => setIsPaused(true)}

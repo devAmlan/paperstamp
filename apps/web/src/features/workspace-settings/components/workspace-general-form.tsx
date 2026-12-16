@@ -61,7 +61,7 @@ export function WorkspaceGeneralForm({ id, name, canEdit }: WorkspaceGeneralForm
 					</FieldLabel>
 					<FieldDescription id="workspace-name-hint">
 						{canEdit
-							? "This is the internal name of your workspace in Jayaho."
+							? "This is the internal name of your workspace in Paperstamp."
 							: "Only workspace owners and admins can change the name."}
 					</FieldDescription>
 					<Input

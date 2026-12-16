@@ -5,7 +5,7 @@ import {
 	TriangleAlertIcon,
 } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo.svg";
 import { CertificateImage } from "@/components/shared/certificate-image";
 import { IssuerMark } from "@/components/shared/issuer-mark";
 import { Button } from "@/components/ui/button";
@@ -42,7 +42,7 @@ function PublicShell({ issuer, children }: PublicShellProps) {
 					{/* always there: the page vouches for the certificate, not the issuer */}
 					<span className="ml-auto flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground">
 						<span className="hidden sm:inline">Certificate verification by</span>
-						<img src={logo} alt="Jayaho" className="h-8 w-auto" />
+						<img src={logo} alt="Paperstamp" className="h-5 w-auto" />
 					</span>
 				</div>
 			</header>

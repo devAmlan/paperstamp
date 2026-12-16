@@ -14,6 +14,7 @@ import { NavUser } from "@/components/nav-user";
 import { TeamSwitcher } from "@/components/team-switcher";
 import { UsageMeter } from "@/components/usage-meter";
 import { unreadActivityQueryOptions } from "@/features/activity";
+import { brandingQueryOptions } from "@/features/workspace-settings";
 import { useCan } from "@/hooks/use-can";
 import { useSession } from "@/hooks/use-session";
 import { formatPlan } from "@/lib/session";
@@ -81,10 +82,12 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
 				}
 			: null,
 	);
+	const branding = useQuery({ ...brandingQueryOptions(activeWorkspace.id), enabled: canViewWorkspace });
 	const teams = workspaces.map((workspace) => ({
 		id: workspace.id,
 		name: workspace.name,
-		logo: <AwardIcon />,
+		// the API only gives the active workspace's branding
+		logoUrl: workspace.id === activeWorkspace.id ? (branding.data?.logo?.url ?? null) : null,
 		plan: formatPlan(workspace.plan),
 	}));
 	return (

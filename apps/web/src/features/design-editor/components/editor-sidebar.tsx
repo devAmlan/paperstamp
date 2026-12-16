@@ -96,7 +96,7 @@ export function EditorSidebar({
 						onClick={() => onToolChange(t.id)}
 						className={cn(
 							"flex h-18 flex-col items-center justify-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-5",
-							tool === t.id && "bg-primary/10 text-primary",
+							tool === t.id && "bg-primary/30 text-primary",
 						)}
 					>
 						<t.icon />

@@ -114,7 +114,7 @@ export function ChannelBreakdown({ channels }: BreakdownProps<"channels">) {
 							{CHANNEL_LABELS[channel]}
 							<span className="font-medium tabular-nums">{NUMBER.format(count)}</span>
 						</span>
-						<span className="h-2 rounded-r-sm bg-primary" style={{ width: `${(count / most) * 100}%` }} aria-hidden />
+						<span className="h-2 rounded-r-sm bg-primary-strong" style={{ width: `${(count / most) * 100}%` }} aria-hidden />
 					</li>
 				))}
 			</ul>

@@ -24,7 +24,7 @@ export function ExportHistoryEmptyState() {
 			<ol className="grid w-full max-w-xl gap-3 sm:grid-cols-3">
 				{STEPS.map(({ icon: Icon, text }, i) => (
 					<li key={text} className="flex flex-col items-center gap-2 rounded-lg border bg-muted/30 px-3 py-4">
-						<span className="flex size-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+						<span className="flex size-8 items-center justify-center rounded-full bg-primary/30 text-primary">
 							<Icon className="size-4" />
 						</span>
 						<span className="text-xs text-muted-foreground">

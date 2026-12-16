@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const ONBOARDING_STEPS = ["workspace", "support-email", "next-steps"] as const;
+export const ONBOARDING_STEPS = ["workspace", "branding", "support-email", "next-steps"] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
 export const onboardingSearchSchema = z.object({

@@ -50,7 +50,7 @@ export function BrandColorField({ value, onChange }: BrandColorFieldProps) {
 							title={`${preset.name} ${preset.value}`}
 							onClick={() => handlePreset(preset.value)}
 							className={cn(
-								"flex size-8 items-center justify-center rounded-full ring-offset-2 ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-ring",
+								"flex size-8 items-center justify-center rounded-full border border-foreground/25 ring-offset-2 ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-ring",
 								isSelected && "ring-2 ring-foreground",
 							)}
 							// dynamic: user-facing brand colour

@@ -60,7 +60,7 @@ export function TemplateCreatedDialog({ template }: TemplateCreatedDialogProps) 
 							</div>
 							{template && (
 								<div className="flex w-full items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-left">
-									<span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+									<span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/30 text-primary">
 										<FileBadgeIcon className="size-4" aria-hidden />
 									</span>
 									<span className="min-w-0 flex-1 truncate font-medium" title={template.name}>
@@ -103,7 +103,7 @@ function FirstTemplateContent({ template }: { template: CreatedTemplate }) {
 				<div className="flex min-w-0 flex-col items-start justify-center gap-4 p-10 py-16">
 					<Badge variant="outline">Next Step</Badge>
 					<DialogTitle className="text-2xl font-semibold">
-						Issue your first <span className="rounded bg-primary/15 px-1">Certificates</span> now!
+						Issue your first <span className="rounded bg-primary/40 px-1">Certificates</span> now!
 					</DialogTitle>
 					<DialogDescription className="max-w-full text-base leading-relaxed break-words text-foreground/80">
 						<strong className="text-foreground">{template.name}</strong> is ready. Add your recipients, and each
@@ -119,7 +119,7 @@ function FirstTemplateContent({ template }: { template: CreatedTemplate }) {
 						</Button>
 					</div>
 				</div>
-				<div className="hidden items-center justify-center bg-primary/5 p-8 md:flex">
+				<div className="hidden items-center justify-center bg-primary/15 p-8 md:flex">
 					<IssueIllustration className="w-full max-w-sm" />
 				</div>
 			</motion.div>

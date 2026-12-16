@@ -22,7 +22,7 @@ type Metric = {
 };
 
 const METRICS: Metric[] = [
-	{ label: "CO2 Prevented", value: "0.75", unit: "kg", icon: <WindIcon />, iconClass: "text-green-500", valueClass: "text-green-600" },
+	{ label: "CO2 Prevented", value: "0.75", unit: "kg", icon: <WindIcon />, iconClass: "text-green-500", valueClass: "text-green-400" },
 	{ label: "Saving Time", value: "6", unit: "hours", icon: <ClockIcon />, iconClass: "text-blue-500" },
 	{ label: "Looking Professional", value: "94%", unit: "issuers", icon: <StarIcon />, iconClass: "text-teal-500" },
 	{ label: "Boosting Brand Awareness", value: "2.42", unit: "views per share", icon: <MegaphoneIcon />, iconClass: "text-purple-500" },

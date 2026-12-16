@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo.svg";
 import { ONBOARDING_STEPS, type OnboardingStep } from "@/features/onboarding/schemas";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +24,7 @@ export function OnboardingLayout({
 	return (
 		<div className="flex min-h-svh flex-col bg-background px-4 py-8 sm:px-8 lg:py-12">
 			<header className="mx-auto flex w-full max-w-lg items-center justify-between gap-4">
-				<img src={logo} alt="Jayaho" className="h-12 w-auto" />
+				<img src={logo} alt="Paperstamp" className="h-8 w-auto" />
 				{headerAction}
 			</header>
 			<main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-8 py-12">
@@ -39,7 +39,7 @@ export function OnboardingLayout({
 								aria-current={item === step ? "step" : undefined}
 								className={cn(
 									"h-1.5 flex-1 rounded-full bg-muted transition-colors duration-300",
-									index < stepNumber && "bg-primary",
+									index < stepNumber && "bg-primary-strong",
 								)}
 							/>
 						))}

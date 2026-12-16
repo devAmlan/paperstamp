@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "@/lib/toast";
+import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { SettingsSection } from "@/components/shared/settings-section";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,6 +45,7 @@ function BrandingForm({ saved }: { saved: Branding }) {
 	const [draft, setDraft] = useState(saved);
 	// remounting the colour field resets its typed text on discard
 	const [colorFieldKey, setColorFieldKey] = useState(0);
+	const [isRemoveOpen, setIsRemoveOpen] = useState(false);
 	const isDirty = draft.logo?.id !== saved.logo?.id || draft.color !== saved.color;
 
 	function handleSave() {
@@ -52,6 +54,27 @@ function BrandingForm({ saved }: { saved: Branding }) {
 			onError: (e) =>
 				toast.error(isApiError(e) ? e.message : "Couldn't save the branding. Please try again."),
 		});
+	}
+
+	function handleRemoveLogo() {
+		// an upload that was never saved has nothing to remove on the server
+		if (saved.logo) setIsRemoveOpen(true);
+		else setDraft((d) => ({ ...d, logo: null }));
+	}
+
+	function handleConfirmRemove() {
+		// only the logo: an unsaved colour change stays a draft
+		saveBranding.mutate(
+			{ ...saved, logo: null },
+			{
+				onSuccess: () => {
+					setDraft((d) => ({ ...d, logo: null }));
+					toast.success("Logo removed");
+				},
+				onError: (e) =>
+					toast.error(isApiError(e) ? e.message : "Couldn't remove the logo. Please try again."),
+			},
+		);
 	}
 
 	function handleDiscard() {
@@ -73,7 +96,18 @@ function BrandingForm({ saved }: { saved: Branding }) {
 						title="Logo"
 						description="Shown at the top of your public certificate pages."
 					>
-						<LogoField logo={draft.logo} onChange={(logo) => setDraft((d) => ({ ...d, logo }))} />
+						<LogoField
+							logo={draft.logo}
+							onChange={(logo) => setDraft((d) => ({ ...d, logo }))}
+							onRemove={handleRemoveLogo}
+						/>
+						<ConfirmDeleteDialog
+							open={isRemoveOpen}
+							onOpenChange={setIsRemoveOpen}
+							title="Delete your logo?"
+							description="Your public certificate pages will show your workspace's initial on your brand color instead. You can upload a logo again anytime."
+							onConfirm={handleConfirmRemove}
+						/>
 					</SettingsSection>
 					<SettingsSection
 						title="Brand Color"

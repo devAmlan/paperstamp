@@ -124,7 +124,7 @@ function UploadPanel({ templateId }: { templateId: string }) {
 				onDrop={handleDrop}
 				className={cn(
 					"w-full max-w-2xl overflow-hidden rounded-2xl border border-dashed transition-colors",
-					isDragging && "border-primary bg-primary/5",
+					isDragging && "border-primary bg-primary/15",
 				)}
 			>
 				<div className="flex flex-col items-center gap-3 bg-muted/30 px-6 py-10 text-center" aria-live="polite">

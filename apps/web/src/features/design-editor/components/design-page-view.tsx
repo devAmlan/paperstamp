@@ -24,7 +24,7 @@ export function DesignPageView({ elements, page, className, width }: DesignPageV
 
 	return (
 		<div
-			className={cn("@container relative overflow-hidden bg-background", className)}
+			className={cn("@container relative overflow-hidden bg-paper", className)}
 			// dynamic: paper size and orientation
 			style={{ aspectRatio: page.width / page.height, width }}
 		>

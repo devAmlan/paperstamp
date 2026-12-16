@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo.svg";
 import { AuthShowcase } from "@/features/auth/components/auth-showcase";
 
 type AuthLayoutProps = {
@@ -14,7 +14,7 @@ export function AuthLayout({ title, headerAction, children }: AuthLayoutProps) {
 			<main className="flex flex-col px-4 py-8 sm:px-8 lg:py-12">
 				<div className="mx-auto flex w-full max-w-md flex-1 flex-col">
 					<header className="flex items-center justify-between gap-4">
-						<img src={logo} alt="Jayaho" className="h-12 w-auto" />
+						<img src={logo} alt="Paperstamp" className="h-8 w-auto" />
 						{headerAction}
 					</header>
 					<div className="flex flex-1 flex-col justify-center gap-8 py-12">

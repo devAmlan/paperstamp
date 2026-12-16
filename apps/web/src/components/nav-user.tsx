@@ -28,7 +28,7 @@ function UserSummary({ name, email }: { name: string; email: string }) {
 	return (
 		<>
 			<Avatar className="rounded-lg after:rounded-lg">
-				<AvatarFallback className="rounded-lg bg-primary/10 font-medium text-primary text-xs">
+				<AvatarFallback className="rounded-lg bg-primary/30 font-medium text-primary text-xs">
 					{initials(name)}
 				</AvatarFallback>
 			</Avatar>
