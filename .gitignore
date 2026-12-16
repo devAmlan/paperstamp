@@ -30,3 +30,13 @@ dist-ssr
 .env
 .env.*
 !.env.example
+# public build settings only (VITE_* values ship in the bundle)
+!apps/web/.env.production
+
+# Turborepo / Wrangler
+.turbo
+.wrangler
+.dev.vars
+
+# TypeScript build info
+*.tsbuildinfo

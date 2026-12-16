@@ -1,0 +1,15 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "certora",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": "./dist",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/v1/*"]
+	},
+	"vars": {
+		// The API's URL without a trailing slash, e.g. "https://<your-service>.onrender.com"
+		"API_ORIGIN": ""
+	}
+}

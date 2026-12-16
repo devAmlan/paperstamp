@@ -1,6 +1,6 @@
 # Certora — Certificate Builder
 
-Frontend repo for a certificate builder (design templates, fill in recipient data, preview, export/issue certificates). Client and server code live in this one repo.
+Monorepo for a certificate builder (design templates, fill in recipient data, preview, export/issue certificates): the web app, the API and the code they share.
 
 ## Hard rules (never break)
 
@@ -13,7 +13,7 @@ Frontend repo for a certificate builder (design templates, fill in recipient dat
 7. **Use `@/` imports**, never `../../..`.
 8. **Biome only** — no ESLint/Prettier. `pnpm typecheck && pnpm check` must pass before finishing.
 9. **pnpm only** — no npm/yarn.
-10. **Never import `src/server/**` from client code**, and never put secrets in client code.
+10. **Never import `apps/api` from client code**, and never put secrets in client code.
 11. **Validate external data with zod** at every boundary (API, URL params, env, uploads).
 12. **Don't hand-edit** `routeTree.gen.ts` or shadcn-generated files in `components/ui`.
 13. **shadcn components only for UI controls** — never native date/time/color pickers or `<select>` (see shadcn/ui section).
@@ -25,22 +25,33 @@ React 19 · TypeScript (strict) · Vite · Tailwind CSS v4 · shadcn/ui · Biome
 ## Commands
 
 ```bash
-pnpm dev          # start dev server
-pnpm build        # tsc -b && vite build
+pnpm services:up  # local Postgres and S3-compatible storage (Docker)
+pnpm dev          # web and API dev servers
+pnpm build        # build every package
 pnpm check        # biome check --write .   (lint + format + import sort)
-pnpm typecheck    # tsc -b --noEmit
-pnpm preview
+pnpm typecheck    # every package
+pnpm test         # API tests (bun)
 ```
 
 Before declaring work done: `pnpm typecheck && pnpm check` must pass with zero errors.
 Use **pnpm only**. Never npm/yarn, never commit other lockfiles.
 
-> Migration note: the repo currently has ESLint (`eslint.config.js`) and no `biome.json`/`components.json` yet. Biome replaces ESLint — remove ESLint deps/config when adding Biome. Don't run both.
+> Migration note: Biome covers everything except `apps/web/src`, which still uses ESLint (`pnpm lint`) until it is migrated. Never run both on the same files.
 
 ## Project structure
 
+Turborepo monorepo with pnpm workspaces:
+
 ```
-src/
+apps/web/          # @certora/web: this React app; worker/ forwards /v1/* to the API
+apps/api/          # @certora/api: Hono + Node + PostgreSQL + R2. Follow apps/api/CLAUDE.md there
+packages/shared/   # @certora/shared: zod schemas and helpers used by both (no React, no Node)
+```
+
+Paths below such as `src/` and `@/` are relative to `apps/web` unless they say otherwise.
+
+```
+apps/web/src/
   main.tsx                 # entry: providers + router mount
   routes/                  # TanStack Router file-based routes (thin: wiring only)
     __root.tsx
@@ -61,18 +72,13 @@ src/
     shared/                # app-wide reusable components
   lib/                     # utils.ts (cn), api client, formatters, constants
   hooks/                   # app-wide hooks
-  server/                  # server-only code (never imported from client code)
-    routes/ | handlers/    # API handlers
-    services/              # business logic
-    db/                    # schema, queries
-    env.ts                 # validated server env
   styles/ index.css        # Tailwind entry + theme tokens
   routeTree.gen.ts         # GENERATED — never edit, never lint
 ```
 
 - Routes are thin: they load data and compose feature components. Logic lives in `features/*`.
 - A feature may import from `components/`, `lib/`, `hooks/`. Features must **not** import from each other's internals; share through `components/shared` or `lib`.
-- `src/server/**` must never be imported by client code. Client ↔ server communication goes through the API layer only (typed fetchers in `features/*/api`). Shared types/zod schemas go in a neutral `src/shared/` folder, which has no React and no server-only imports.
+- `apps/api` must never be imported by client code. Client ↔ server communication goes through the API layer only (typed fetchers in `features/*/api`). Shared types/zod schemas go in `packages/shared`, imported as `@certora/shared/<file>`.
 - Use the `@/` alias for `src/` imports. No deep relative paths (`../../..`).
 
 ## TypeScript
@@ -167,10 +173,10 @@ src/
 - Never disable a rule with `biome-ignore` without a one-line reason.
 - Run `pnpm check` after edits; commit formatted code only.
 
-## Server code (same repo)
+## Server code (`apps/api`)
 
-- Server code lives only in `src/server/**`. Never import it, `process.env`, or secrets into client bundles.
-- Env: validate once in `src/server/env.ts` with zod; fail fast at startup. Client-exposed vars must be prefixed `VITE_` and contain **no secrets**.
+- Server code lives only in `apps/api`; its own `CLAUDE.md` has the detailed conventions. Never bring its code, `process.env`, or secrets into client bundles.
+- Env: validate once with zod; fail fast at startup. Client-exposed vars must be prefixed `VITE_` and contain **no secrets**.
 - Every handler: parse + validate input (zod) → authorize → call a service → return a typed response. No business logic in handlers.
 - Consistent error shape: `{ error: { code, message } }` with correct HTTP status. Never leak stack traces or internals.
 - Authenticate every non-public endpoint; authorize on resource ownership (a user can only touch their own templates/certificates).

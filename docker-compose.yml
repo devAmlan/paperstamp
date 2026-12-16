@@ -1,0 +1,40 @@
+# Local development services. Production uses Neon (Postgres) and Cloudflare R2.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: certora
+      POSTGRES_PASSWORD: certora
+      POSTGRES_DB: certora
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U certora"]
+      interval: 3s
+      retries: 15
+
+  # S3-compatible stand-in for R2
+  storage:
+    image: versity/versitygw:v1.12.0
+    # a folder is a bucket
+    entrypoint: ["sh", "-c", "mkdir -p /data/certora && exec versitygw posix /data"]
+    environment:
+      ROOT_ACCESS_KEY_ID: certora
+      ROOT_SECRET_ACCESS_KEY: certora-local
+      VGW_REGION: auto
+      VGW_PORT: ":9000"
+      VGW_HEALTH: /health
+    ports:
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - storage:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9000/health"]
+      interval: 3s
+      retries: 15
+
+volumes:
+  pgdata:
+  storage:
