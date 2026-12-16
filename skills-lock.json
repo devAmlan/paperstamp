@@ -6,6 +6,13 @@
       "skillPath": "skills/skeleton-loader/SKILL.md",
       "source": "black141312/ada",
       "sourceType": "github"
+    },
+    "turborepo": {
+      "commit": "45d2ff6e4b47ecfacc429eb5c07ed600c1efcee2",
+      "computedHash": "49bb6427015253ce5d93f15dfa6c9ade3f8528f0fbe54769b6da1e1458f058d4",
+      "skillPath": "skills/turborepo/SKILL.md",
+      "source": "vercel/turborepo",
+      "sourceType": "github"
     }
   },
   "version": 2
