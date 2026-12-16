@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { type AutosaveValues, useDesignAutosave } from "@/features/designs/hooks/use-design-autosave";
 import { isApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
-import type { DesignDocument } from "@certora/shared/design-document";
+import type { DesignDocument } from "@paperstamp/shared/design-document";
 
 type DesignAutosaveStatusProps = {
 	workspaceId: string;

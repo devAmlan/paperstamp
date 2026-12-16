@@ -5,7 +5,7 @@ import { ZodError } from "zod";
 import { codeToStatus, type ErrorCode, statusToCode } from "./error-code";
 
 const ERROR_DOCS_BASE_URL =
-	process.env.ERROR_DOCS_BASE_URL ?? "https://docs.certora.app/errors/code";
+	process.env.ERROR_DOCS_BASE_URL ?? "https://docs.paperstamp.app/errors/code";
 
 export type ErrorBody = {
 	code: ErrorCode;

@@ -26,8 +26,8 @@ import type {
 	Upload,
 } from "@/features/design-editor/editor-store";
 import { cn } from "@/lib/utils";
-import type { DateFormat } from "@certora/shared/date-format";
-import type { Orientation } from "@certora/shared/design-document";
+import type { DateFormat } from "@paperstamp/shared/date-format";
+import type { Orientation } from "@paperstamp/shared/design-document";
 
 /** QR codes are hidden for now; designs that already have one still show and edit it */
 const IS_QR_ENABLED = false;

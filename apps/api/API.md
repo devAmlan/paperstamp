@@ -1,6 +1,6 @@
-# Certora API
+# Paperstamp API
 
-HTTP API required by the Certora frontend. Covers every screen that exists today: authentication, dashboard, design templates and the design editor, certificate templates, issuance, certificates, recipients, analytics and public verification.
+HTTP API required by the Paperstamp frontend. Covers every screen that exists today: authentication, dashboard, design templates and the design editor, certificate templates, issuance, certificates, recipients, analytics and public verification.
 
 This spec follows the backend conventions in `CLAUDE.md`. Where the two disagree, `CLAUDE.md` wins and this file should be updated.
 

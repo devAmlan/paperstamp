@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { paginationSchema } from "@/lib/infinite-list";
-import { designDocumentSchema } from "@certora/shared/design-document";
+import { designDocumentSchema } from "@paperstamp/shared/design-document";
 
 export const galleryCategorySchema = z.object({ id: z.string(), label: z.string() });
 export type GalleryCategory = z.infer<typeof galleryCategorySchema>;

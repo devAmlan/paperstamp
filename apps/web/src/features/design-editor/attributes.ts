@@ -1,6 +1,6 @@
 import { CalendarIcon, type LucideIcon, MailIcon, TypeIcon } from "lucide-react";
 import type { Workspace } from "@/lib/session";
-import { RECIPIENT_NAME } from "@certora/shared/design-document";
+import { RECIPIENT_NAME } from "@paperstamp/shared/design-document";
 
 /** the workspace issuing the certificates */
 export type Issuer = Pick<Workspace, "name" | "supportEmail">;

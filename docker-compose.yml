@@ -3,15 +3,15 @@ services:
   postgres:
     image: postgres:17
     environment:
-      POSTGRES_USER: certora
-      POSTGRES_PASSWORD: certora
-      POSTGRES_DB: certora
+      POSTGRES_USER: paperstamp
+      POSTGRES_PASSWORD: paperstamp
+      POSTGRES_DB: paperstamp
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U certora"]
+      test: ["CMD-SHELL", "pg_isready -U paperstamp"]
       interval: 3s
       retries: 15
 
@@ -19,10 +19,10 @@ services:
   storage:
     image: versity/versitygw:v1.12.0
     # a folder is a bucket
-    entrypoint: ["sh", "-c", "mkdir -p /data/certora && exec versitygw posix /data"]
+    entrypoint: ["sh", "-c", "mkdir -p /data/paperstamp && exec versitygw posix /data"]
     environment:
-      ROOT_ACCESS_KEY_ID: certora
-      ROOT_SECRET_ACCESS_KEY: certora-local
+      ROOT_ACCESS_KEY_ID: paperstamp
+      ROOT_SECRET_ACCESS_KEY: paperstamp-local
       VGW_REGION: auto
       VGW_PORT: ":9000"
       VGW_HEALTH: /health

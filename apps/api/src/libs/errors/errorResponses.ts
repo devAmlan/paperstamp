@@ -9,7 +9,7 @@ export const ErrorSchema = z
 			.openapi({ description: "Human-readable message", example: "Resource not found" }),
 		docs: z.string().openapi({
 			description: "Link to documentation for this error code",
-			example: "https://docs.certora.app/errors/code/NOT_FOUND",
+			example: "https://docs.paperstamp.app/errors/code/NOT_FOUND",
 		}),
 		requestId: z.string().openapi({
 			description: "Request id, also sent in the X-Request-Id header",

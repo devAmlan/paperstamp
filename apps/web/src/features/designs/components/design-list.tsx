@@ -37,7 +37,7 @@ import {
 import { useCan } from "@/hooks/use-can";
 import { useSession } from "@/hooks/use-session";
 import { isApiError } from "@/lib/api-client";
-import type { DesignPage } from "@certora/shared/design-document";
+import type { DesignPage } from "@paperstamp/shared/design-document";
 
 const SORT_OPTIONS = DESIGN_SORTS.map((value) => ({ value, label: DESIGN_SORT_LABELS[value] }));
 

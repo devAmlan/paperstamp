@@ -21,12 +21,12 @@ The browser only talks to the web app's URL. Its Worker forwards `/v1/*` to the 
 ## First deployment
 
 1. **Neon**: create a project and copy the connection string (`DATABASE_URL`).
-2. **R2**: create a bucket named `certora` and keep it private. Create an R2 API token with *Object Read & Write* on that bucket (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`). Add a lifecycle rule that deletes objects under `exports/` after 14 days.
+2. **R2**: create a bucket named `paperstamp` and keep it private. Create an R2 API token with *Object Read & Write* on that bucket (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`). Add a lifecycle rule that deletes objects under `exports/` after 14 days.
 3. **Browser Run**: create a Cloudflare API token with *Browser Rendering: Edit* (`CLOUDFLARE_BROWSER_API_TOKEN`). Copy your account ID (`CLOUDFLARE_ACCOUNT_ID`).
 4. **Web, first pass**: this gives you the web app's URL.
 
    ```bash
-   pnpm --filter @certora/web exec wrangler login
+   pnpm --filter @paperstamp/web exec wrangler login
    pnpm deploy:web
    ```
 
@@ -35,8 +35,8 @@ The browser only talks to the web app's URL. Its Worker forwards `/v1/*` to the 
 7. **Gallery**: create `apps/api/.env.production` (gitignored) from `.env.example` with the production values, `R2_ENDPOINT` empty and `ASSETS_CDN_URL=<web URL>/v1/public/assets`. Then:
 
    ```bash
-   pnpm --filter @certora/api run seed:gallery:dry-run:prod
-   pnpm --filter @certora/api run seed:gallery:prod
+   pnpm --filter @paperstamp/api run seed:gallery:dry-run:prod
+   pnpm --filter @paperstamp/api run seed:gallery:prod
    ```
 
 Check `<web URL>/v1/auth/me`: a `401` JSON response means the Worker reaches the API.
@@ -44,7 +44,7 @@ Check `<web URL>/v1/auth/me`: a `401` JSON response means the Worker reaches the
 ## Later deployments
 
 - **API**: Render redeploys when a push changes the API or shared packages.
-- **Web**: run `pnpm deploy:web` again, or connect the repository in Cloudflare (*Workers & Pages > certora > Settings > Builds*) with build command `pnpm turbo run build --filter=@certora/web` and deploy command `pnpm --filter @certora/web exec wrangler deploy`.
+- **Web**: run `pnpm deploy:web` again, or connect the repository in Cloudflare (*Workers & Pages > paperstamp > Settings > Builds*) with build command `pnpm turbo run build --filter=@paperstamp/web` and deploy command `pnpm --filter @paperstamp/web exec wrangler deploy`.
 
 ## Moving off the free plans
 

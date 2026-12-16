@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createdRangeSchema } from "@/lib/created-range";
 import { PAGE_SIZES } from "@/lib/pagination";
-import { designDocumentSchema, designPageSchema } from "@certora/shared/design-document";
+import { designDocumentSchema, designPageSchema } from "@paperstamp/shared/design-document";
 
 export const DESIGN_KINDS = [
 	"badge",

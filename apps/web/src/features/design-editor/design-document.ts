@@ -6,14 +6,14 @@ import { svgDataUrl, svgDocument } from "@/features/design-editor/svg";
 import { attributeText } from "@/features/design-editor/text-presets";
 import { assetFileUrl } from "@/features/design-editor/api/asset-queries";
 import { builtinAssetUrl } from "@/lib/assets";
-import { type DateFormat, DEFAULT_DATE_FORMAT } from "@certora/shared/date-format";
+import { type DateFormat, DEFAULT_DATE_FORMAT } from "@paperstamp/shared/date-format";
 import {
 	type DesignCustomAttribute,
 	type DesignDocument,
 	type DesignElement,
 	type Orientation,
 	RECIPIENT_NAME,
-} from "@certora/shared/design-document";
+} from "@paperstamp/shared/design-document";
 
 /** everything the editor needs to open a design, and what it saves */
 export type EditorDocument = {

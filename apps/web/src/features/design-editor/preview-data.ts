@@ -2,7 +2,7 @@ import { type Attribute, BUILT_IN_ATTRIBUTES, type Issuer } from "@/features/des
 import type { EditorDocument } from "@/features/design-editor/design-document";
 import type { EditorElement } from "@/features/design-editor/editor-store";
 import { VERIFICATION_URL_PLACEHOLDER, verificationUrl } from "@/features/design-editor/qr";
-import { formatDate } from "@certora/shared/date-format";
+import { formatDate } from "@paperstamp/shared/date-format";
 
 /** sample value per placeholder */
 export type PreviewData = Readonly<Record<string, string>>;

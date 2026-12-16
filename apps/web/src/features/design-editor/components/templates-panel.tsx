@@ -15,7 +15,7 @@ import { DesignThumbnail } from "@/features/design-editor/components/design-thum
 import { type EditorDocument, fromDesignDocument } from "@/features/design-editor/design-document";
 import type { GalleryTemplate } from "@/features/design-editor/schemas";
 import { cn } from "@/lib/utils";
-import type { Orientation } from "@certora/shared/design-document";
+import type { Orientation } from "@paperstamp/shared/design-document";
 
 const ALL = "all";
 const SKELETON_TILES = ["a", "b", "c", "d"];

@@ -1,6 +1,6 @@
 /**
  * Every permission the API checks, as `"resource.action"`. Mirrors the backend's role matrix
- * (`certora-backend/src/libs/rbac/permissions.ts`); `GET /v1/auth/me` returns which of them the
+ * (`apps/api/src/libs/rbac/permissions.ts`); `GET /v1/auth/me` returns which of them the
  * caller has in the active workspace, and the API enforces the same rules.
  */
 export const PERMISSIONS = [
