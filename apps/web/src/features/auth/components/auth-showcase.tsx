@@ -1,9 +1,9 @@
 import { BadgeCheckIcon, PenToolIcon, QuoteIcon, SendIcon } from "lucide-react";
 
 const HIGHLIGHTS = [
-	{ icon: <PenToolIcon />, label: "Design reusable certificate templates" },
-	{ icon: <SendIcon />, label: "Issue to one recipient or thousands at once" },
-	{ icon: <BadgeCheckIcon />, label: "Let anyone verify a certificate in seconds" },
+	{ icon: <PenToolIcon />, label: "Create a design once and reuse it for every course or event" },
+	{ icon: <SendIcon />, label: "Add your recipients and issue all their certificates together" },
+	{ icon: <BadgeCheckIcon />, label: "Give every certificate its own page to prove it's real" },
 ];
 
 export function AuthShowcase() {
@@ -12,7 +12,7 @@ export function AuthShowcase() {
 			<div className="flex max-w-xl flex-col gap-8">
 				<QuoteIcon className="size-16 fill-current text-primary" aria-hidden />
 				<p className="text-3xl leading-snug font-medium tracking-tight xl:text-4xl">
-					Design certificates once, issue them to everyone, and make every one of them verifiable.
+					Certificates people are proud to share, and anyone can check.
 				</p>
 			</div>
 			<ul className="flex flex-col gap-4 text-sm">
