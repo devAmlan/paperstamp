@@ -277,7 +277,7 @@ All API errors have exactly this JSON shape:
   - Not logged in → `UNAUTHORIZED`
   - Not permitted → `FORBIDDEN`
   - Unique constraint / dependent rows exist → `CONFLICT` with a human-readable reason (e.g. "Cannot delete department: 3 active student(s) are assigned…")
-- `app.onError(handleError)` logs `[requestId] Error: { message, stack, name }`, records the exception on the active OTel span, and converts `ZodError`, `OpenStatusApiError`, `HTTPException`, and unknown errors into the shape above.
+- `app.onError(handleError)` logs `[requestId] Error: { message, stack, name }` (an `OpenStatusApiError` below 500 is expected, so it logs one `console.warn` line without a stack), records the exception on the active OTel span, and converts `ZodError`, `OpenStatusApiError`, `HTTPException`, and unknown errors into the shape above.
 - In production, 5xx messages are replaced with a generic message. Never leak stack traces or SQL to clients.
 - Validation failures go through `handleZodError` (the `defaultHook`) → 400 `BAD_REQUEST`.
 - Document every route's errors with `...openApiErrorResponses`.
